@@ -67,6 +67,27 @@ export default function AdminIntegrations() {
     },
   });
 
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      const res = await apiRequest("PATCH", `/api/admin/integrations/${id}/status`, { status });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/integrations"] });
+    },
+  });
+
+  const updateConfigMutation = useMutation({
+    mutationFn: async ({ id, config }: { id: number; config: any }) => {
+      const res = await apiRequest("PATCH", `/api/admin/integrations/${id}/config`, { config });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/integrations"] });
+      toast({ title: "Configuration updated", description: "The integration settings have been saved." });
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async (values: any) => {
       const res = await apiRequest("POST", "/api/admin/integrations", values);
@@ -145,32 +166,33 @@ export default function AdminIntegrations() {
 
                 {selectedType === "shopify" && (
                   <div className="space-y-4 pt-4 border-t">
-                    <FormField
-                      control={form.control}
-                      name="config.shopDomain"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Shopify Domain</FormLabel>
-                          <FormControl>
-                            <Input placeholder="your-store.myshopify.com" {...field} value={field.value || ""} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="config.accessToken"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Admin Access Token</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="shpat_..." {...field} value={field.value || ""} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <FormItem>
+                      <FormLabel>Shopify Domain</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="your-store.myshopify.com" 
+                          onChange={(e) => {
+                            const config = form.getValues("config") || {};
+                            form.setValue("config", { ...config, shopDomain: e.target.value });
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                    <FormItem>
+                      <FormLabel>Admin Access Token</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="password" 
+                          placeholder="shpat_..." 
+                          onChange={(e) => {
+                            const config = form.getValues("config") || {};
+                            form.setValue("config", { ...config, accessToken: e.target.value });
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   </div>
                 )}
 

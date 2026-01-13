@@ -241,6 +241,15 @@ export async function registerRoutes(
     res.json(integration);
   });
 
+  const integrationConfigUpdateSchema = z.object({ config: z.any() });
+  app.patch(api.admin.integrations.updateConfig.path, requireSuperAdmin, async (req, res) => {
+    const parsed = integrationConfigUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const integration = await storage.updateIntegrationConfig(Number(req.params.id), parsed.data.config);
+    res.json(integration);
+  });
+
   // Billing (Super Admin)
   app.get(api.admin.billing.invoices.list.path, requireSuperAdmin, async (req, res) => {
     const invoices = await storage.getInvoices();

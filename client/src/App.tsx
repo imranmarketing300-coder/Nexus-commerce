@@ -24,6 +24,7 @@ import FacebookCommunity from "@/pages/facebook-community";
 import FacebookInbox from "@/pages/facebook-inbox";
 import InstagramCommunity from "@/pages/instagram-community";
 import InstagramInbox from "@/pages/instagram-inbox";
+import SettingsPage from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -114,6 +115,15 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <InstagramInbox />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Settings (Tenant Users) */}
+      <Route path="/settings">
+        <ProtectRoute>
+          <LayoutShell>
+            <SettingsPage />
           </LayoutShell>
         </ProtectRoute>
       </Route>

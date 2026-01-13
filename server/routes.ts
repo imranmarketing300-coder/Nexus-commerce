@@ -567,6 +567,14 @@ export async function registerRoutes(
     res.json({ channels });
   });
 
+  // Get current tenant info for tenant users
+  app.get("/api/tenant/current", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(404).json({ error: "No tenant" });
+    const tenant = await storage.getTenant(req.user.tenantId);
+    if (!tenant) return res.status(404).json({ error: "Tenant not found" });
+    res.json(tenant);
+  });
+
   // Get single tenant (Founder only)
   app.get(api.admin.tenants.get.path, requireSuperAdmin, async (req, res) => {
     const tenant = await storage.getTenant(Number(req.params.id));

@@ -53,6 +53,13 @@ Six defined roles with hierarchical permissions:
 5. `AGENT` - Handles customer conversations
 6. `ANALYST` - Read-only access to reports
 
+### Channel Access Control
+- **Channels:** Four supported channels: whatsapp, facebook, instagram, shopify
+- **Channel Restrictions:** Founders can enable/disable channels per tenant
+- **WhatsApp-Only Mode:** Special UI indication when only WhatsApp is enabled
+- **Backend Enforcement:** `requireChannel` middleware validates channel access on all channel-specific API routes
+- **Tenant Isolation:** Sidebar navigation only shows allowed channels for each tenant
+
 ### Key Design Patterns
 - **Control Plane vs Data Plane:** Founder manages platform infrastructure; tenants operate within their boundaries
 - **Tenant Isolation:** All data queries scoped by tenant ID

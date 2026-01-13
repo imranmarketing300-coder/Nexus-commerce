@@ -1,19 +1,60 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, AlertCircle, FileText, CreditCard, Users } from "lucide-react";
+import { DollarSign, AlertCircle, FileText, CreditCard, Users, Send } from "lucide-react";
 import { format } from "date-fns";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
 
 export default function AdminBilling() {
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  const { toast } = useToast();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newInvoice, setNewInvoice] = useState({
+    tenantId: "",
+    amount: "",
+    dueDate: format(new Date(), "yyyy-MM-dd"),
+    billingCycle: "monthly",
+  });
+
+  const { data: invoices, isLoading: invoicesLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/billing/invoices"],
   });
 
-  const { data: tenants, isLoading: tenantsLoading } = useQuery({
+  const { data: tenants, isLoading: tenantsLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/tenants"],
+  });
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", "/api/admin/billing/invoices", {
+        ...data,
+        tenantId: Number(data.tenantId),
+        amount: data.amount,
+        dueDate: new Date(data.dueDate).toISOString(),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/billing/invoices"] });
+      setIsCreateOpen(false);
+      toast({ title: "Success", description: "Invoice created successfully" });
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      return apiRequest("PATCH", `/api/admin/billing/invoices/${id}/status`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/billing/invoices"] });
+      toast({ title: "Updated", description: "Invoice status updated" });
+    },
   });
 
   const isLoading = invoicesLoading || tenantsLoading;
@@ -58,10 +99,65 @@ export default function AdminBilling() {
           <h1 className="text-2xl font-bold" data-testid="text-page-title">Billing & Revenue</h1>
           <p className="text-muted-foreground">Platform-wide billing overview and invoice management</p>
         </div>
-        <Button data-testid="button-create-invoice">
-          <FileText className="w-4 h-4 mr-2" />
-          Create Invoice
-        </Button>
+        
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-create-invoice">
+              <FileText className="w-4 h-4 mr-2" />
+              Create Invoice
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Generate New Invoice</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Tenant</label>
+                <Select 
+                  value={newInvoice.tenantId} 
+                  onValueChange={(v) => setNewInvoice(prev => ({ ...prev, tenantId: v }))}
+                >
+                  <SelectTrigger data-testid="select-invoice-tenant">
+                    <SelectValue placeholder="Select tenant" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tenants?.map(t => (
+                      <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Amount ($)</label>
+                <Input 
+                  type="number" 
+                  value={newInvoice.amount}
+                  onChange={(e) => setNewInvoice(prev => ({ ...prev, amount: e.target.value }))}
+                  placeholder="299.00"
+                  data-testid="input-invoice-amount"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Due Date</label>
+                <Input 
+                  type="date" 
+                  value={newInvoice.dueDate}
+                  onChange={(e) => setNewInvoice(prev => ({ ...prev, dueDate: e.target.value }))}
+                  data-testid="input-invoice-due-date"
+                />
+              </div>
+              <Button 
+                className="w-full" 
+                onClick={() => createInvoiceMutation.mutate(newInvoice)}
+                disabled={createInvoiceMutation.isPending || !newInvoice.tenantId || !newInvoice.amount}
+                data-testid="button-submit-invoice"
+              >
+                {createInvoiceMutation.isPending ? "Creating..." : "Generate Invoice"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -125,38 +221,66 @@ export default function AdminBilling() {
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Due Date</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoices.map((invoice: any) => (
-                  <TableRow key={invoice.id} data-testid={`row-invoice-${invoice.id}`}>
-                    <TableCell className="font-mono" data-testid={`text-invoice-id-${invoice.id}`}>
-                      INV-{String(invoice.id).padStart(5, "0")}
-                    </TableCell>
-                    <TableCell data-testid={`text-invoice-tenant-${invoice.id}`}>Tenant #{invoice.tenantId}</TableCell>
-                    <TableCell className="font-medium" data-testid={`text-invoice-amount-${invoice.id}`}>
-                      ${Number(invoice.amount).toFixed(2)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge 
-                        className={statusColors[invoice.status] || ""} 
-                        variant="secondary"
-                        data-testid={`badge-invoice-status-${invoice.id}`}
-                      >
-                        {invoice.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell data-testid={`text-invoice-due-${invoice.id}`}>
-                      {invoice.dueDate && format(new Date(invoice.dueDate), "MMM d, yyyy")}
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="ghost" size="sm" data-testid={`button-view-invoice-${invoice.id}`}>
-                        View
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {invoices.map((invoice: any) => {
+                  const tenant = tenants?.find(t => t.id === invoice.tenantId);
+                  return (
+                    <TableRow key={invoice.id} data-testid={`row-invoice-${invoice.id}`}>
+                      <TableCell className="font-mono" data-testid={`text-invoice-id-${invoice.id}`}>
+                        INV-{String(invoice.id).padStart(5, "0")}
+                      </TableCell>
+                      <TableCell data-testid={`text-invoice-tenant-${invoice.id}`}>
+                        {tenant?.name || `Tenant #${invoice.tenantId}`}
+                      </TableCell>
+                      <TableCell className="font-medium" data-testid={`text-invoice-amount-${invoice.id}`}>
+                        ${Number(invoice.amount).toFixed(2)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          className={statusColors[invoice.status] || ""} 
+                          variant="secondary"
+                          data-testid={`badge-invoice-status-${invoice.id}`}
+                        >
+                          {invoice.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell data-testid={`text-invoice-due-${invoice.id}`}>
+                        {invoice.dueDate && format(new Date(invoice.dueDate), "MMM d, yyyy")}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          {invoice.status === "draft" && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => updateStatusMutation.mutate({ id: invoice.id, status: "sent" })}
+                              data-testid={`button-send-invoice-${invoice.id}`}
+                            >
+                              <Send className="w-3 h-3 mr-1" />
+                              Send
+                            </Button>
+                          )}
+                          {invoice.status === "sent" && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => updateStatusMutation.mutate({ id: invoice.id, status: "paid" })}
+                              data-testid={`button-mark-paid-${invoice.id}`}
+                            >
+                              Mark Paid
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="sm" data-testid={`button-view-invoice-${invoice.id}`}>
+                            View
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           ) : (

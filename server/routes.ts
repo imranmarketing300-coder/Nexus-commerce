@@ -250,7 +250,7 @@ export async function registerRoutes(
     res.json(integration);
   });
 
-  // Billing (Super Admin)
+  // === BILLING & INVOICES (Super Admin) ===
   app.get(api.admin.billing.invoices.list.path, requireSuperAdmin, async (req, res) => {
     const invoices = await storage.getInvoices();
     res.json(invoices);
@@ -260,6 +260,22 @@ export async function registerRoutes(
     const input = api.admin.billing.invoices.create.input.parse(req.body);
     const invoice = await storage.createInvoice(input);
     res.status(201).json(invoice);
+  });
+
+  app.patch("/api/admin/billing/invoices/:id/status", requireSuperAdmin, async (req, res) => {
+    const statusSchema = z.object({ status: z.enum(["draft", "sent", "paid", "overdue"]) });
+    const parsed = statusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const [updated] = await db.update(invoices).set({ status: parsed.data.status }).where(eq(invoices.id, Number(req.params.id))).returning();
+    res.json(updated);
+  });
+
+  // === TENANT BILLING ===
+  app.get("/api/billing/invoices", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const tenantInvoices = await storage.getInvoices(req.user.tenantId);
+    res.json(tenantInvoices);
   });
 
   // Brands

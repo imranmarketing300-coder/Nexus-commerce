@@ -19,14 +19,21 @@ export const rolesEnum = Object.values(ROLES) as [string, ...string[]];
 // === CHANNEL TYPES ===
 export const CHANNELS = {
   WHATSAPP: "whatsapp",
+  FACEBOOK: "facebook",
   INSTAGRAM: "instagram",
-  MESSENGER: "messenger",
-  LIVE_CHAT: "live_chat",
-  EMAIL: "email",
+  SHOPIFY: "shopify",
 } as const;
 
 export type Channel = typeof CHANNELS[keyof typeof CHANNELS];
 export const channelsList = Object.values(CHANNELS) as [string, ...string[]];
+
+// Channel display info for UI
+export const CHANNEL_INFO: Record<Channel, { label: string; icon: string; color: string }> = {
+  whatsapp: { label: "WhatsApp", icon: "MessageCircle", color: "#25D366" },
+  facebook: { label: "Facebook Messenger", icon: "Facebook", color: "#0084FF" },
+  instagram: { label: "Instagram DM", icon: "Instagram", color: "#E4405F" },
+  shopify: { label: "Shopify", icon: "ShoppingBag", color: "#96BF48" },
+};
 
 // === TENANTS ===
 export const tenants = pgTable("tenants", {
@@ -35,7 +42,7 @@ export const tenants = pgTable("tenants", {
   slug: text("slug").notNull().unique(),
   plan: text("plan").default("free").notNull(), // 'free', 'pro', 'enterprise'
   status: text("status").default("active").notNull(), // 'active', 'suspended'
-  allowedChannels: text("allowed_channels").array().default(["whatsapp", "instagram", "messenger", "live_chat"]),
+  allowedChannels: text("allowed_channels").array().default(["whatsapp", "facebook", "instagram", "shopify"]),
   limits: jsonb("limits").$type<{
     messages: number;
     agents: number;
@@ -222,6 +229,11 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
 
 // === SCHEMAS ===
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
+
+// Channel management schema for API validation
+export const updateTenantChannelsSchema = z.object({
+  allowedChannels: z.array(z.enum(channelsList as [string, ...string[]])).min(0),
+});
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true });
 export const insertBrandSchema = createInsertSchema(brands).omit({ id: true, createdAt: true });
 export const insertIntegrationSchema = createInsertSchema(integrations).omit({ id: true, createdAt: true });

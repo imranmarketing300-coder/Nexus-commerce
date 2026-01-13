@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useUser, useLogout } from "@/hooks/use-auth";
 import { 
   LayoutDashboard, 
@@ -16,20 +17,25 @@ import {
   Cpu,
   Gauge,
   FileText,
-  Megaphone
+  Megaphone,
+  ShoppingBag
 } from "lucide-react";
-import { SiWhatsapp } from "react-icons/si";
+import { SiWhatsapp, SiFacebook, SiInstagram, SiShopify } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
   currentPath: string;
   role?: string;
+  allowedChannels?: string[];
 }
 
-function Sidebar({ currentPath, role }: SidebarProps) {
+function Sidebar({ currentPath, role, allowedChannels = [] }: SidebarProps) {
   const isFounder = role === "FOUNDER_SUPER_ADMIN";
   const { mutate: logout } = useLogout();
+
+  const hasChannel = (channel: string) => allowedChannels.includes(channel);
+  const isWhatsappOnly = allowedChannels.length === 1 && allowedChannels[0] === "whatsapp";
 
   const tenantNavItems = [
     { label: "Overview", icon: LayoutDashboard, href: "/" },
@@ -40,6 +46,18 @@ function Sidebar({ currentPath, role }: SidebarProps) {
   const whatsappNavItems = [
     { label: "Templates", icon: FileText, href: "/whatsapp/templates" },
     { label: "Campaigns", icon: Megaphone, href: "/whatsapp/campaigns" },
+  ];
+
+  const facebookNavItems = [
+    { label: "Messenger Inbox", icon: MessageSquare, href: "/facebook/inbox" },
+  ];
+
+  const instagramNavItems = [
+    { label: "DM Inbox", icon: MessageSquare, href: "/instagram/inbox" },
+  ];
+
+  const shopifyNavItems = [
+    { label: "Orders", icon: ShoppingBag, href: "/shopify/orders" },
   ];
 
   const founderNavItems = [
@@ -86,26 +104,119 @@ function Sidebar({ currentPath, role }: SidebarProps) {
 
         {!isFounder && (
           <>
-            <div className="px-3 py-2 mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2" data-testid="nav-section-whatsapp">
-              <SiWhatsapp className="w-3 h-3 text-green-500" />
-              WhatsApp
-            </div>
-            {whatsappNavItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <div
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
-                    currentPath === item.href
-                      ? "bg-green-600 text-white shadow-md shadow-green-600/25"
-                      : "text-muted-foreground hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20 dark:hover:text-green-400"
-                  )}
-                  data-testid={`nav-whatsapp-${item.label.toLowerCase()}`}
-                >
-                  <item.icon className="w-4 h-4" />
-                  {item.label}
+            {/* WhatsApp-Only Mode Banner */}
+            {isWhatsappOnly && (
+              <div className="mx-3 mt-4 p-2 bg-green-500/10 border border-green-500/30 rounded-lg text-xs text-green-600 dark:text-green-400" data-testid="banner-whatsapp-only">
+                <div className="flex items-center gap-2">
+                  <SiWhatsapp className="w-3 h-3" />
+                  WhatsApp-Only Mode
                 </div>
-              </Link>
-            ))}
+              </div>
+            )}
+
+            {/* WhatsApp Channel */}
+            {hasChannel("whatsapp") && (
+              <>
+                <div className="px-3 py-2 mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2" data-testid="nav-section-whatsapp">
+                  <SiWhatsapp className="w-3 h-3 text-green-500" />
+                  WhatsApp
+                </div>
+                {whatsappNavItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
+                        currentPath === item.href
+                          ? "bg-green-600 text-white shadow-md shadow-green-600/25"
+                          : "text-muted-foreground hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20 dark:hover:text-green-400"
+                      )}
+                      data-testid={`nav-whatsapp-${item.label.toLowerCase()}`}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      {item.label}
+                    </div>
+                  </Link>
+                ))}
+              </>
+            )}
+
+            {/* Facebook Channel */}
+            {hasChannel("facebook") && (
+              <>
+                <div className="px-3 py-2 mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2" data-testid="nav-section-facebook">
+                  <SiFacebook className="w-3 h-3 text-blue-500" />
+                  Facebook
+                </div>
+                {facebookNavItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
+                        currentPath === item.href
+                          ? "bg-blue-600 text-white shadow-md shadow-blue-600/25"
+                          : "text-muted-foreground hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+                      )}
+                      data-testid={`nav-facebook-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      {item.label}
+                    </div>
+                  </Link>
+                ))}
+              </>
+            )}
+
+            {/* Instagram Channel */}
+            {hasChannel("instagram") && (
+              <>
+                <div className="px-3 py-2 mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2" data-testid="nav-section-instagram">
+                  <SiInstagram className="w-3 h-3 text-pink-500" />
+                  Instagram
+                </div>
+                {instagramNavItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
+                        currentPath === item.href
+                          ? "bg-pink-600 text-white shadow-md shadow-pink-600/25"
+                          : "text-muted-foreground hover:bg-pink-50 hover:text-pink-700 dark:hover:bg-pink-900/20 dark:hover:text-pink-400"
+                      )}
+                      data-testid={`nav-instagram-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      {item.label}
+                    </div>
+                  </Link>
+                ))}
+              </>
+            )}
+
+            {/* Shopify Channel */}
+            {hasChannel("shopify") && (
+              <>
+                <div className="px-3 py-2 mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2" data-testid="nav-section-shopify">
+                  <SiShopify className="w-3 h-3 text-green-600" />
+                  Shopify
+                </div>
+                {shopifyNavItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <div
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
+                        currentPath === item.href
+                          ? "bg-green-700 text-white shadow-md shadow-green-700/25"
+                          : "text-muted-foreground hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20 dark:hover:text-green-400"
+                      )}
+                      data-testid={`nav-shopify-${item.label.toLowerCase()}`}
+                    >
+                      <item.icon className="w-4 h-4" />
+                      {item.label}
+                    </div>
+                  </Link>
+                ))}
+              </>
+            )}
           </>
         )}
       </nav>
@@ -145,12 +256,20 @@ function Sidebar({ currentPath, role }: SidebarProps) {
 export function LayoutShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { data: user } = useUser();
+  
+  // Fetch allowed channels for tenant users
+  const { data: channelData } = useQuery<{ channels: string[] }>({
+    queryKey: ["/api/channels/allowed"],
+    enabled: !!user && user.role !== "FOUNDER_SUPER_ADMIN",
+  });
 
   if (!user) return null;
 
+  const allowedChannels = channelData?.channels || [];
+
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden">
-      <Sidebar currentPath={location} role={user.role} />
+      <Sidebar currentPath={location} role={user.role} allowedChannels={allowedChannels} />
       <main className="flex-1 h-full overflow-y-auto relative">
         <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-8 py-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold font-display capitalize">

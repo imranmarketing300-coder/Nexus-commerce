@@ -8,7 +8,7 @@ import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { ROLES, type User, CHANNELS } from "@shared/schema";
+import { ROLES, type User, CHANNELS, channelsList } from "@shared/schema";
 
 declare global {
   namespace Express {
@@ -301,7 +301,7 @@ export async function registerRoutes(
   });
 
   // === TENANT CHANNEL MANAGEMENT ===
-  app.get(api.whatsapp.channels.allowed.path, requireAuth, async (req, res) => {
+  app.get(api.channels.allowed.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json({ channels: [] });
     const channels = await storage.getTenantAllowedChannels(req.user.tenantId);
     res.json({ channels });
@@ -315,7 +315,10 @@ export async function registerRoutes(
   });
 
   // Update tenant channels (Founder only)
-  const channelUpdateSchema = z.object({ channels: z.array(z.string()) });
+  // Validate channels against allowed channel enum
+  const channelUpdateSchema = z.object({ 
+    channels: z.array(z.enum(channelsList)) 
+  });
   app.patch(api.admin.tenants.updateChannels.path, requireSuperAdmin, async (req, res) => {
     const parsed = channelUpdateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });

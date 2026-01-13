@@ -191,7 +191,7 @@ export class DatabaseStorage implements IStorage {
 
   async getTenantAllowedChannels(tenantId: number): Promise<string[]> {
     const tenant = await this.getTenant(tenantId);
-    return tenant?.allowedChannels || ["whatsapp", "instagram", "messenger", "live_chat"];
+    return tenant?.allowedChannels || ["whatsapp", "facebook", "instagram", "shopify"];
   }
 
   // === WhatsApp Templates ===

@@ -192,6 +192,15 @@ export const api = {
       },
     },
   },
+  channels: {
+    allowed: {
+      method: 'GET' as const,
+      path: '/api/channels/allowed',
+      responses: {
+        200: z.object({ channels: z.array(z.string()) }),
+      },
+    },
+  },
   whatsapp: {
     templates: {
       list: {

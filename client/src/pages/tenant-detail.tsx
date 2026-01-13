@@ -16,9 +16,9 @@ import { Link } from "wouter";
 
 const CHANNELS = [
   { id: "whatsapp", name: "WhatsApp", icon: SiWhatsapp, color: "text-green-500" },
-  { id: "messenger", name: "Messenger", icon: SiFacebook, color: "text-blue-500" },
-  { id: "instagram", name: "Instagram", icon: SiInstagram, color: "text-pink-500" },
-  { id: "live_chat", name: "Live Chat", icon: MessageSquare, color: "text-primary" },
+  { id: "facebook", name: "Facebook Messenger", icon: SiFacebook, color: "text-blue-500" },
+  { id: "instagram", name: "Instagram DM", icon: SiInstagram, color: "text-pink-500" },
+  { id: "shopify", name: "Shopify", icon: SiShopify, color: "text-green-600" },
 ];
 
 export default function TenantDetail() {
@@ -31,7 +31,7 @@ export default function TenantDetail() {
   const tenant = tenants.find((t: any) => t.id === Number(tenantId));
 
   // Initialize channels from tenant's allowedChannels
-  const tenantAllowedChannels = tenant?.allowedChannels || ["whatsapp", "messenger", "instagram", "live_chat"];
+  const tenantAllowedChannels = tenant?.allowedChannels || ["whatsapp", "facebook", "instagram", "shopify"];
   const [channels, setChannels] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     CHANNELS.forEach(ch => {

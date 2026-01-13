@@ -1,11 +1,45 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plug, Mail, Webhook, Activity, AlertTriangle } from "lucide-react";
+import { 
+  Plug, 
+  Mail, 
+  Webhook, 
+  Activity, 
+  AlertTriangle, 
+  Settings2, 
+  RefreshCw,
+  Plus
+} from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiShopify } from "react-icons/si";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from "@/components/ui/dialog";
+import { 
+  Form, 
+  FormControl, 
+  FormField, 
+  FormItem, 
+  FormLabel, 
+  FormMessage,
+  FormDescription
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertIntegrationSchema, type Integration } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 const INTEGRATION_TYPES = [
   { type: "whatsapp", name: "WhatsApp Business", icon: SiWhatsapp, color: "text-green-500" },
@@ -17,18 +51,36 @@ const INTEGRATION_TYPES = [
 ];
 
 export default function AdminIntegrations() {
-  const { data: integrations, isLoading } = useQuery({
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const { data: integrations, isLoading } = useQuery<Integration[]>({
     queryKey: ["/api/admin/integrations"],
   });
 
-  const toggleMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      return apiRequest("PATCH", `/api/admin/integrations/${id}/status`, { status });
+  const form = useForm({
+    resolver: zodResolver(insertIntegrationSchema),
+    defaultValues: {
+      type: "shopify",
+      config: {},
+      status: "active",
+      tenantId: 1, 
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (values: any) => {
+      const res = await apiRequest("POST", "/api/admin/integrations", values);
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/integrations"] });
+      toast({ title: "Integration created", description: "Integration added successfully." });
+      setOpen(false);
+      form.reset();
     },
   });
+
+  const selectedType = form.watch("type");
 
   if (isLoading) {
     return (
@@ -51,12 +103,86 @@ export default function AdminIntegrations() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-page-title">Integrations Hub</h1>
-          <p className="text-muted-foreground">Manage API connections centrally. Tenants inherit these configurations.</p>
+          <p className="text-muted-foreground">Manage API connections centrally.</p>
         </div>
-        <Button data-testid="button-add-integration">
-          <Plug className="w-4 h-4 mr-2" />
-          Add Integration
-        </Button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-integration">
+              <Plug className="w-4 h-4 mr-2" />
+              Add Integration
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Add New Integration</DialogTitle>
+              <DialogDescription>Configure credentials for external services.</DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Provider</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value || "shopify"}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a provider" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="shopify">Shopify</SelectItem>
+                          <SelectItem value="facebook">Facebook Messenger</SelectItem>
+                          <SelectItem value="instagram">Instagram</SelectItem>
+                          <SelectItem value="whatsapp">WhatsApp Business</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {selectedType === "shopify" && (
+                  <div className="space-y-4 pt-4 border-t">
+                    <FormField
+                      control={form.control}
+                      name="config.shopDomain"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Shopify Domain</FormLabel>
+                          <FormControl>
+                            <Input placeholder="your-store.myshopify.com" {...field} value={field.value || ""} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="config.accessToken"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Admin Access Token</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="shpat_..." {...field} value={field.value || ""} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+
+                <DialogFooter className="pt-4">
+                  <Button type="submit" disabled={createMutation.isPending} className="w-full">
+                    {createMutation.isPending ? "Connecting..." : "Connect Integration"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -89,9 +215,14 @@ export default function AdminIntegrations() {
                     <Activity className="w-4 h-4" />
                     <span data-testid={`text-integration-health-${intType.type}`}>Health: 100%</span>
                   </div>
-                  <Button variant="outline" size="sm" data-testid={`button-configure-${intType.type}`}>
-                    Configure
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" data-testid={`button-configure-${intType.type}`}>
+                      <Settings2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <RefreshCw className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>

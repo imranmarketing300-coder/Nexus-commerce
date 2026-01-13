@@ -43,6 +43,15 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    impersonate: {
+      method: 'POST' as const,
+      path: '/api/admin/impersonate',
+      input: z.object({ userId: z.number() }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        403: errorSchemas.unauthorized,
+      },
+    }
   },
   admin: {
     tenants: {
@@ -62,6 +71,14 @@ export const api = {
           400: errorSchemas.validation,
         },
       },
+      updateStatus: {
+        method: 'PATCH' as const,
+        path: '/api/admin/tenants/:id/status',
+        input: z.object({ status: z.enum(['active', 'suspended']) }),
+        responses: {
+          200: z.custom<typeof tenants.$inferSelect>(),
+        },
+      }
     },
   },
   brands: {

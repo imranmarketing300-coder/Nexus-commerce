@@ -1,0 +1,298 @@
+🔵 PHASE 0 — SYSTEM CONTEXT LOCK
+Purpose
+
+Prevent memory loss, drift, or resets.
+
+LOCK_CONTEXT:
+- Project identity
+- Architecture
+- Roles
+- Data models
+
+
+Completion condition:
+
+CONTEXT_LOCKED = TRUE
+
+🔵 PHASE 1 — CORE BACKEND & MULTI-TENANT FOUNDATION
+Build:
+
+Tenant model (company-level)
+
+Brand model (inside tenants)
+
+Users, roles, permissions
+
+JWT authentication + refresh rotation
+
+Tenant-isolated data access
+
+Output:
+
+Logical DB schema
+
+Auth flow
+
+RBAC matrix
+
+Tenant isolation strategy
+
+🔵 PHASE 2 — SUPER ADMIN (FOUNDER) CONTROL PLANE
+Founder Capabilities
+
+Create / suspend / delete tenants
+
+Create brands under tenants
+
+Global user & role management
+
+Impersonate any user (audit logged)
+
+Enable/disable integrations globally
+
+View platform-wide analytics
+
+UI Structure
+Sidebar:
+- Tenants
+- Brands
+- Users
+- Integrations
+- Templates
+- Analytics
+- System Settings
+
+🔵 PHASE 3 — TENANT & BRAND MANAGEMENT
+Tenant Admin
+
+Manage brands
+
+Invite employees
+
+Assign roles
+
+Configure SLAs & working hours
+
+Brand Admin
+
+Agent management
+
+Channel access
+
+Template usage
+
+Automation access
+
+🔵 PHASE 4 — UNIFIED INBOX & CONVERSATION ENGINE
+Build:
+
+Conversations
+
+Messages
+
+Conversation states:
+
+New
+
+Open
+
+Pending
+
+Resolved
+
+Manual & auto assignment
+
+Collision detection
+
+Realtime updates
+
+UI Layout
+Left: Conversation list
+Center: Chat thread
+Right: Customer + Order context
+
+🔵 PHASE 5 — CHANNEL INTEGRATIONS (META + WHATSAPP)
+Integrations
+
+WhatsApp Business API
+
+Facebook Messenger API
+
+Instagram DM API
+
+Must Include
+
+Webhook ingestion
+
+Rate limiting
+
+Retry logic
+
+Credential vault
+
+Integration health logs
+
+🔵 PHASE 6 — TEMPLATES & AUTOMATION ENGINE
+Templates
+
+WhatsApp approved templates
+
+Lifecycle:
+
+Draft
+
+Submitted
+
+Approved
+
+Rejected
+
+Global vs Brand templates
+
+Multi-language support
+
+Automation
+
+Visual flow logic
+
+Triggers:
+
+Message
+
+Keyword
+
+Order status
+
+Time
+
+Actions:
+
+Send message
+
+Assign agent
+
+Update tags
+
+Call webhook
+
+Rules
+FOUNDER_CAN_LOCK_TEMPLATES = TRUE
+AGENT_EDIT_ACCESS = FALSE
+
+🔵 PHASE 7 — SHOPIFY INTEGRATION (DEEP COMMERCE)
+Build:
+
+OAuth per brand
+
+Sync:
+
+Products
+
+Customers
+
+Orders
+
+Show order context inside inbox
+
+Abandoned cart automation
+
+Revenue attribution from chat
+
+🔵 PHASE 8 — ANALYTICS & KPI ENGINE
+KPIs
+
+First response time
+
+Resolution time
+
+Agent productivity
+
+SLA compliance
+
+Chat-assisted revenue
+
+Conversion from chat
+
+Levels
+
+Brand
+
+Tenant
+
+Global (Founder)
+
+🔵 PHASE 9 — SECURITY, AUDIT & COMPLIANCE
+Must Include
+
+Immutable audit logs
+
+Permission checks on every API
+
+Rate limiting
+
+Data access isolation
+
+Emergency kill switches
+
+🔵 PHASE 10 — UI POLISH & SCALE READINESS
+Finalize
+
+Design system
+
+Component reuse
+
+Performance optimization
+
+Horizontal scalability
+
+Enterprise readiness
+
+🧾 DATA MODELS (MINIMUM REQUIRED)
+
+Tenants
+
+Brands
+
+Users
+
+Roles
+
+Permissions
+
+Channels
+
+Conversations
+
+Messages
+
+Customers
+
+Orders
+
+Templates
+
+Automations
+
+Integrations
+
+Webhooks
+
+Analytics events
+
+Audit logs
+
+All models must be tenant-isolated by design.
+
+🔒 GLOBAL NON-NEGOTIABLE RULES
+FOUNDER_OVERRIDE: ALWAYS_ON
+AUDIT_LOGS: IMMUTABLE
+TENANT_DATA_ISOLATION: SACRED
+SECURITY > SPEED
+
+✅ COMPLETION CONDITION
+
+The system is complete only when:
+
+ALL_PHASES_COMPLETED = TRUE
+ENTERPRISE_READY = TRUE
+FOUNDER_CONTROL_INTACT = TRUE

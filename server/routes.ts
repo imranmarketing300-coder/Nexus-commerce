@@ -67,7 +67,7 @@ export async function registerRoutes(
   const existingUser = await storage.getUserByUsername("founder");
   if (!existingUser) {
     const hashedPassword = await hashPassword("founder123");
-    const tenant = await storage.createTenant({ name: "Primary Tenant", slug: "primary", plan: "enterprise" });
+    const tenant = await storage.createTenant({ name: "Primary Tenant", slug: "primary", plan: "enterprise", status: "active" });
     await storage.createUser({ 
       username: "founder", 
       password: hashedPassword, 
@@ -110,6 +110,18 @@ export async function registerRoutes(
     next();
   };
 
+  // Impersonation (Founder Only)
+  app.post(api.auth.impersonate.path, requireSuperAdmin, async (req, res) => {
+    const { userId } = req.body;
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser) return res.sendStatus(404);
+    
+    req.login(targetUser, (err) => {
+      if (err) return res.sendStatus(500);
+      res.json(targetUser);
+    });
+  });
+
   // Tenants (Super Admin)
   app.get(api.admin.tenants.list.path, requireSuperAdmin, async (req, res) => {
     const tenants = await storage.getTenants();
@@ -122,6 +134,12 @@ export async function registerRoutes(
     res.status(201).json(tenant);
   });
 
+  app.patch(api.admin.tenants.updateStatus.path, requireSuperAdmin, async (req, res) => {
+    const { status } = req.body;
+    const tenant = await storage.updateTenantStatus(Number(req.params.id), status);
+    res.json(tenant);
+  });
+
   // Brands
   app.get(api.brands.list.path, requireAuth, async (req, res) => {
     const brands = await storage.getBrands(req.user!.tenantId);
@@ -130,7 +148,6 @@ export async function registerRoutes(
 
   // Conversations
   app.get(api.conversations.list.path, requireAuth, async (req, res) => {
-    // In a real app, filter by tenant/brand
     if (!req.user?.tenantId) return res.json([]);
     const convs = await storage.getConversations(req.user.tenantId);
     res.json(convs);

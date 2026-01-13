@@ -22,6 +22,7 @@ export const tenants = pgTable("tenants", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   plan: text("plan").default("free").notNull(),
+  status: text("status").default("active").notNull(), // 'active', 'suspended'
   createdAt: timestamp("created_at").defaultNow(),
 });
 

@@ -16,6 +16,7 @@ export interface IStorage {
   // Tenants & Brands
   getTenants(): Promise<Tenant[]>;
   createTenant(tenant: typeof tenants.$inferInsert): Promise<Tenant>;
+  updateTenantStatus(id: number, status: string): Promise<Tenant>;
   getBrands(tenantId?: number): Promise<Brand[]>;
   createBrand(brand: typeof brands.$inferInsert): Promise<Brand>;
 
@@ -60,6 +61,11 @@ export class DatabaseStorage implements IStorage {
   async createTenant(tenant: typeof tenants.$inferInsert): Promise<Tenant> {
     const [newTenant] = await db.insert(tenants).values(tenant).returning();
     return newTenant;
+  }
+
+  async updateTenantStatus(id: number, status: string): Promise<Tenant> {
+    const [updated] = await db.update(tenants).set({ status }).where(eq(tenants.id, id)).returning();
+    return updated;
   }
 
   async getBrands(tenantId?: number): Promise<Brand[]> {

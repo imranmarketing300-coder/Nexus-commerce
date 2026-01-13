@@ -754,5 +754,73 @@ export async function registerRoutes(
     res.status(201).json(segment);
   });
 
+  // === ANALYTICS ROUTES ===
+  
+  // Analytics Overview - KPIs and summary metrics
+  app.get("/api/analytics/overview", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json({
+      todayRevenue: 0,
+      yesterdayRevenue: 0,
+      conversationsResolved: 0,
+      slaMet: 0,
+      avgCsat: 0,
+      cancellationRate: 0,
+      returnRate: 0,
+    });
+    
+    const overview = await storage.getAnalyticsOverview(req.user.tenantId);
+    res.json(overview);
+  });
+
+  // Revenue history for chart
+  app.get("/api/analytics/revenue-history", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const days = parseInt(req.query.days as string) || 7;
+    const history = await storage.getRevenueHistory(req.user.tenantId, days);
+    res.json(history);
+  });
+
+  // Orders by channel for pie chart
+  app.get("/api/analytics/orders-by-channel", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const data = await storage.getOrdersByChannel(req.user.tenantId);
+    res.json(data);
+  });
+
+  // CSAT distribution for chart
+  app.get("/api/analytics/csat-distribution", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const data = await storage.getCsatDistribution(req.user.tenantId);
+    res.json(data);
+  });
+
+  // Channel performance table
+  app.get("/api/analytics/channel-performance", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const data = await storage.getChannelPerformance(req.user.tenantId);
+    res.json(data);
+  });
+
+  // Agent performance for reports
+  app.get("/api/analytics/agent-performance", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const data = await storage.getAgentPerformance(req.user.tenantId);
+    res.json(data);
+  });
+
+  // Courier performance for reports
+  app.get("/api/analytics/courier-performance", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const data = await storage.getCourierPerformance(req.user.tenantId);
+    res.json(data);
+  });
+
+  // Get all orders
+  app.get("/api/analytics/orders", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const orders = await storage.getOrders(req.user.tenantId);
+    res.json(orders);
+  });
+
   return httpServer;
 }

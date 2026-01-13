@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { 
   BarChart3,
   FileText,
@@ -11,11 +12,20 @@ import {
   Users,
   Truck,
   Clock,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from "lucide-react";
 
 export default function AnalyticsReports() {
   const [location] = useLocation();
+
+  const { data: agentPerformance, isLoading: loadingAgents } = useQuery<any[]>({
+    queryKey: ["/api/analytics/agent-performance"],
+  });
+
+  const { data: courierPerformance, isLoading: loadingCouriers } = useQuery<any[]>({
+    queryKey: ["/api/analytics/courier-performance"],
+  });
 
   const tabs = [
     { label: "Overview", href: "/analytics", icon: BarChart3 },
@@ -28,7 +38,7 @@ export default function AnalyticsReports() {
       title: "Agent Performance Report",
       description: "Detailed breakdown of response times, resolution rates, and CSAT scores by agent",
       icon: Users,
-      lastGenerated: "2 hours ago",
+      lastGenerated: "Available on-demand",
       type: "Weekly",
     },
     {
@@ -36,7 +46,7 @@ export default function AnalyticsReports() {
       title: "Courier Performance Report",
       description: "Delivery metrics, RTO rates, and on-time delivery percentages by courier",
       icon: Truck,
-      lastGenerated: "1 day ago",
+      lastGenerated: "Available on-demand",
       type: "Monthly",
     },
     {
@@ -44,7 +54,7 @@ export default function AnalyticsReports() {
       title: "SLA Compliance Report",
       description: "First response and resolution time compliance across all channels",
       icon: Clock,
-      lastGenerated: "6 hours ago",
+      lastGenerated: "Available on-demand",
       type: "Daily",
     },
     {
@@ -52,7 +62,7 @@ export default function AnalyticsReports() {
       title: "Revenue Attribution Report",
       description: "Revenue breakdown by channel, campaign source, and customer segment",
       icon: TrendingUp,
-      lastGenerated: "3 hours ago",
+      lastGenerated: "Available on-demand",
       type: "Weekly",
     },
   ];
@@ -95,46 +105,42 @@ export default function AnalyticsReports() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 px-2 font-medium text-muted-foreground">Agent</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Conversations</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">First Response</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Resolution Time</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">CSAT</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">SLA Met</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border/50">
-                  <td className="py-3 px-2 font-medium">Neha</td>
-                  <td className="text-right py-3 px-2">78</td>
-                  <td className="text-right py-3 px-2 text-green-600">1m 42s</td>
-                  <td className="text-right py-3 px-2">14m 03s</td>
-                  <td className="text-right py-3 px-2 font-medium">4.7</td>
-                  <td className="text-right py-3 px-2 text-green-600 font-medium">98%</td>
-                </tr>
-                <tr className="border-b border-border/50">
-                  <td className="py-3 px-2 font-medium">Ali</td>
-                  <td className="text-right py-3 px-2">63</td>
-                  <td className="text-right py-3 px-2 text-amber-500">2m 08s</td>
-                  <td className="text-right py-3 px-2">18m 20s</td>
-                  <td className="text-right py-3 px-2 font-medium">4.4</td>
-                  <td className="text-right py-3 px-2 text-amber-500 font-medium">93%</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-2 font-medium">Sana</td>
-                  <td className="text-right py-3 px-2">54</td>
-                  <td className="text-right py-3 px-2 text-amber-500">2m 55s</td>
-                  <td className="text-right py-3 px-2">22m 10s</td>
-                  <td className="text-right py-3 px-2 font-medium">4.2</td>
-                  <td className="text-right py-3 px-2 text-amber-500 font-medium">90%</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          {loadingAgents ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : !agentPerformance || agentPerformance.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No agent performance data yet. Add agents to your team to track their metrics.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-3 px-2 font-medium text-muted-foreground">Agent</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">Conversations</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">First Response</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">Resolution Time</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">CSAT</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">SLA Met</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agentPerformance.map((agent, index) => (
+                    <tr key={agent.id} className={index < agentPerformance.length - 1 ? "border-b border-border/50" : ""}>
+                      <td className="py-3 px-2 font-medium">{agent.name}</td>
+                      <td className="text-right py-3 px-2">{agent.conversations}</td>
+                      <td className={cn("text-right py-3 px-2", agent.firstResponseTime === "0m 0s" ? "" : "text-green-600")}>{agent.firstResponseTime}</td>
+                      <td className="text-right py-3 px-2">{agent.resolutionTime}</td>
+                      <td className="text-right py-3 px-2 font-medium">{agent.csat}</td>
+                      <td className={cn("text-right py-3 px-2 font-medium", agent.slaMet >= 95 ? "text-green-600" : agent.slaMet >= 90 ? "text-amber-500" : "")}>{agent.slaMet}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -147,46 +153,42 @@ export default function AnalyticsReports() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 px-2 font-medium text-muted-foreground">Courier</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Orders</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Delivered</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">RTO %</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Avg Days</th>
-                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">On-Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border/50">
-                  <td className="py-3 px-2 font-medium">PostEx</td>
-                  <td className="text-right py-3 px-2">410</td>
-                  <td className="text-right py-3 px-2">368</td>
-                  <td className="text-right py-3 px-2 text-green-600">7.3%</td>
-                  <td className="text-right py-3 px-2">2.8</td>
-                  <td className="text-right py-3 px-2 text-green-600 font-medium">94%</td>
-                </tr>
-                <tr className="border-b border-border/50">
-                  <td className="py-3 px-2 font-medium">Leopards</td>
-                  <td className="text-right py-3 px-2">290</td>
-                  <td className="text-right py-3 px-2">249</td>
-                  <td className="text-right py-3 px-2 text-red-500">10.9%</td>
-                  <td className="text-right py-3 px-2">3.4</td>
-                  <td className="text-right py-3 px-2 text-amber-500 font-medium">88%</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-2 font-medium">Trax</td>
-                  <td className="text-right py-3 px-2">160</td>
-                  <td className="text-right py-3 px-2">147</td>
-                  <td className="text-right py-3 px-2 text-amber-500">8.1%</td>
-                  <td className="text-right py-3 px-2">3.1</td>
-                  <td className="text-right py-3 px-2 text-green-600 font-medium">92%</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          {loadingCouriers ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : !courierPerformance || courierPerformance.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No courier data yet. Orders with courier information will appear here.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-3 px-2 font-medium text-muted-foreground">Courier</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">Orders</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">Delivered</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">RTO %</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">Avg Days</th>
+                    <th className="text-right py-3 px-2 font-medium text-muted-foreground">On-Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courierPerformance.map((courier, index) => (
+                    <tr key={courier.courier} className={index < courierPerformance.length - 1 ? "border-b border-border/50" : ""}>
+                      <td className="py-3 px-2 font-medium">{courier.courier}</td>
+                      <td className="text-right py-3 px-2">{courier.orders}</td>
+                      <td className="text-right py-3 px-2">{courier.delivered}</td>
+                      <td className={cn("text-right py-3 px-2", courier.rtoRate > 10 ? "text-red-500" : courier.rtoRate > 7 ? "text-amber-500" : "text-green-600")}>{courier.rtoRate}%</td>
+                      <td className="text-right py-3 px-2">{courier.avgDays}</td>
+                      <td className={cn("text-right py-3 px-2 font-medium", courier.onTimeRate >= 92 ? "text-green-600" : courier.onTimeRate >= 85 ? "text-amber-500" : "text-red-500")}>{courier.onTimeRate}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -209,7 +211,7 @@ export default function AnalyticsReports() {
                     <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{report.description}</p>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        <Calendar className="w-3 h-3" /> Last generated {report.lastGenerated}
+                        <Calendar className="w-3 h-3" /> {report.lastGenerated}
                       </span>
                       <Button variant="outline" size="sm" className="h-6 text-[10px] px-2">
                         <Download className="w-3 h-3 mr-1" /> Download

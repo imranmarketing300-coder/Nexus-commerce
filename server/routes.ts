@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import passport from "passport";
@@ -8,7 +9,8 @@ import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { ROLES, type User, CHANNELS, channelsList } from "@shared/schema";
+import { ROLES, type User, CHANNELS, channelsList, invoices } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 declare global {
   namespace Express {

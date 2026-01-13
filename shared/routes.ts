@@ -275,6 +275,33 @@ export const api = {
       },
     },
   },
+  dashboard: {
+    stats: {
+      method: 'GET' as const,
+      path: '/api/dashboard/stats',
+      responses: {
+        200: z.object({
+          totalConversations: z.number(),
+          activeConversations: z.number(),
+          totalMessages: z.number(),
+          channelBreakdown: z.array(z.object({ channel: z.string(), count: z.number() })),
+          recentConversations: z.array(z.custom<typeof conversations.$inferSelect>()),
+          whatsappStats: z.object({
+            templates: z.number(),
+            campaigns: z.number(),
+            optIns: z.number(),
+          }),
+        }),
+      },
+    },
+    users: {
+      method: 'GET' as const,
+      path: '/api/dashboard/users',
+      responses: {
+        200: z.array(z.custom<typeof users.$inferSelect>()),
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

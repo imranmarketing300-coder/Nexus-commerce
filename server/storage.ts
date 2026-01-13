@@ -58,6 +58,19 @@ export interface IStorage {
   // Opt-ins
   getSubscriberOptIns(tenantId: number): Promise<SubscriberOptIn[]>;
   checkOptInStatus(tenantId: number, phone: string): Promise<SubscriberOptIn | undefined>;
+
+  // Dashboard Stats
+  getDashboardStats(tenantId: number): Promise<{
+    totalConversations: number;
+    activeConversations: number;
+    totalMessages: number;
+    channelBreakdown: { channel: string; count: number }[];
+    recentConversations: Conversation[];
+    whatsappStats: { templates: number; campaigns: number; optIns: number };
+  }>;
+
+  // Users management
+  getUsers(tenantId?: number): Promise<User[]>;
   
   sessionStore: session.Store;
 }
@@ -231,6 +244,56 @@ export class DatabaseStorage implements IStorage {
       and(eq(subscriberOptIns.tenantId, tenantId), eq(subscriberOptIns.customerPhone, phone))
     );
     return optIn;
+  }
+
+  // === Dashboard Stats ===
+  async getDashboardStats(tenantId: number) {
+    const allConversations = await db.select().from(conversations).where(eq(conversations.tenantId, tenantId));
+    const activeConversations = allConversations.filter(c => c.status === 'open' || c.status === 'pending');
+    
+    // Get message count
+    const conversationIds = allConversations.map(c => c.id);
+    let totalMessages = 0;
+    for (const convId of conversationIds) {
+      const msgs = await db.select().from(messages).where(eq(messages.conversationId, convId));
+      totalMessages += msgs.length;
+    }
+
+    // Channel breakdown
+    const channelCounts: Record<string, number> = {};
+    for (const conv of allConversations) {
+      channelCounts[conv.channel] = (channelCounts[conv.channel] || 0) + 1;
+    }
+    const channelBreakdown = Object.entries(channelCounts).map(([channel, count]) => ({ channel, count }));
+
+    // Recent conversations (last 5)
+    const recentConversations = allConversations.slice(-5).reverse();
+
+    // WhatsApp stats
+    const templates = await this.getWhatsappTemplates(tenantId);
+    const campaigns = await this.getWhatsappCampaigns(tenantId);
+    const optIns = await this.getSubscriberOptIns(tenantId);
+
+    return {
+      totalConversations: allConversations.length,
+      activeConversations: activeConversations.length,
+      totalMessages,
+      channelBreakdown,
+      recentConversations,
+      whatsappStats: {
+        templates: templates.length,
+        campaigns: campaigns.length,
+        optIns: optIns.length
+      }
+    };
+  }
+
+  // === Users ===
+  async getUsers(tenantId?: number): Promise<User[]> {
+    if (tenantId) {
+      return db.select().from(users).where(eq(users.tenantId, tenantId));
+    }
+    return db.select().from(users);
   }
 }
 

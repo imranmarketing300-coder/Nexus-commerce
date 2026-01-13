@@ -253,6 +253,28 @@ export async function registerRoutes(
     res.json(messages);
   });
 
+  // === DASHBOARD STATS ===
+  app.get(api.dashboard.stats.path, requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) {
+      return res.json({
+        totalConversations: 0,
+        activeConversations: 0,
+        totalMessages: 0,
+        channelBreakdown: [],
+        recentConversations: [],
+        whatsappStats: { templates: 0, campaigns: 0, optIns: 0 }
+      });
+    }
+    const stats = await storage.getDashboardStats(req.user.tenantId);
+    res.json(stats);
+  });
+
+  app.get(api.dashboard.users.path, requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const users = await storage.getUsers(req.user.tenantId);
+    res.json(users);
+  });
+
   // === TENANT CHANNEL MANAGEMENT ===
   app.get(api.whatsapp.channels.allowed.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json({ channels: [] });

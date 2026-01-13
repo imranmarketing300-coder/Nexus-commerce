@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,11 +27,16 @@ const actionColors: Record<string, string> = {
 };
 
 export default function AdminAudit() {
+  const totalEvents = MOCK_LOGS.length;
+  const loginEvents = MOCK_LOGS.filter(l => l.action.includes("login")).length;
+  const configEvents = MOCK_LOGS.filter(l => l.action.includes("created") || l.action.includes("enabled")).length;
+  const securityEvents = MOCK_LOGS.filter(l => l.action.includes("suspended")).length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="page-admin-audit">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Audit Logs</h1>
+          <h1 className="text-2xl font-bold" data-testid="text-page-title">Audit Logs</h1>
           <p className="text-muted-foreground">Immutable record of all platform actions</p>
         </div>
       </div>
@@ -45,52 +49,52 @@ export default function AdminAudit() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card>
+        <Card data-testid="card-total-events">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Events</CardTitle>
             <History className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_LOGS.length}</div>
+            <div className="text-2xl font-bold" data-testid="text-total-events">{totalEvents}</div>
             <p className="text-xs text-muted-foreground">Last 30 days</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-testid="card-login-events">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Login Events</CardTitle>
             <UserCog className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_LOGS.filter(l => l.action.includes("login")).length}</div>
+            <div className="text-2xl font-bold" data-testid="text-login-events">{loginEvents}</div>
             <p className="text-xs text-muted-foreground">Authentication events</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-testid="card-config-events">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Config Changes</CardTitle>
             <Settings className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_LOGS.filter(l => l.action.includes("created") || l.action.includes("enabled")).length}</div>
+            <div className="text-2xl font-bold" data-testid="text-config-events">{configEvents}</div>
             <p className="text-xs text-muted-foreground">System modifications</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-testid="card-security-events">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Security Events</CardTitle>
             <AlertTriangle className="h-4 w-4 text-amber-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_LOGS.filter(l => l.action.includes("suspended")).length}</div>
+            <div className="text-2xl font-bold" data-testid="text-security-events">{securityEvents}</div>
             <p className="text-xs text-muted-foreground">Suspensions & alerts</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card data-testid="card-activity-timeline">
         <CardHeader>
           <CardTitle>Activity Timeline</CardTitle>
           <CardDescription>Chronological record of all platform events</CardDescription>
@@ -110,8 +114,8 @@ export default function AdminAudit() {
               {MOCK_LOGS.map((log) => {
                 const Icon = actionIcons[log.action] || History;
                 return (
-                  <TableRow key={log.id}>
-                    <TableCell className="text-muted-foreground text-sm">
+                  <TableRow key={log.id} data-testid={`row-log-${log.id}`}>
+                    <TableCell className="text-muted-foreground text-sm" data-testid={`text-log-timestamp-${log.id}`}>
                       {format(new Date(log.createdAt), "MMM d, h:mm a")}
                     </TableCell>
                     <TableCell>
@@ -119,14 +123,14 @@ export default function AdminAudit() {
                         <div className={`p-1.5 rounded ${actionColors[log.action] || "bg-secondary"}`}>
                           <Icon className="w-3 h-3" />
                         </div>
-                        <span className="font-mono text-sm">{log.action}</span>
+                        <span className="font-mono text-sm" data-testid={`text-log-action-${log.id}`}>{log.action}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{log.entityType}</Badge>
+                      <Badge variant="outline" data-testid={`badge-log-entity-${log.id}`}>{log.entityType}</Badge>
                     </TableCell>
-                    <TableCell>User #{log.userId}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell data-testid={`text-log-actor-${log.id}`}>User #{log.userId}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground" data-testid={`text-log-details-${log.id}`}>
                       {log.changes ? JSON.stringify(log.changes) : "—"}
                     </TableCell>
                   </TableRow>

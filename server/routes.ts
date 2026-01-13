@@ -111,8 +111,13 @@ export async function registerRoutes(
   };
 
   // Impersonation (Founder Only)
+  const impersonateSchema = z.object({ userId: z.number().positive() });
+  
   app.post(api.auth.impersonate.path, requireSuperAdmin, async (req, res) => {
-    const { userId } = req.body;
+    const parsed = impersonateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const { userId } = parsed.data;
     const targetUser = await storage.getUser(userId);
     if (!targetUser) return res.sendStatus(404);
     
@@ -144,9 +149,13 @@ export async function registerRoutes(
     res.status(201).json(tenant);
   });
 
+  const tenantStatusSchema = z.object({ status: z.enum(["trial", "active", "suspended"]) });
+  
   app.patch(api.admin.tenants.updateStatus.path, requireSuperAdmin, async (req, res) => {
-    const { status } = req.body;
-    const tenant = await storage.updateTenantStatus(Number(req.params.id), status);
+    const parsed = tenantStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const tenant = await storage.updateTenantStatus(Number(req.params.id), parsed.data.status);
     res.json(tenant);
   });
 
@@ -162,9 +171,13 @@ export async function registerRoutes(
     res.status(201).json(integration);
   });
 
+  const integrationStatusSchema = z.object({ status: z.enum(["active", "inactive", "error"]) });
+  
   app.patch(api.admin.integrations.updateStatus.path, requireSuperAdmin, async (req, res) => {
-    const { status } = req.body;
-    const integration = await storage.updateIntegrationStatus(Number(req.params.id), status);
+    const parsed = integrationStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const integration = await storage.updateIntegrationStatus(Number(req.params.id), parsed.data.status);
     res.json(integration);
   });
 

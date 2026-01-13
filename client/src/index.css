@@ -5,69 +5,87 @@
 @tailwind utilities;
 
 :root {
-  /* Elegant, trustworthy blue-based enterprise palette */
-  --background: 210 20% 98%;
-  --foreground: 222 47% 11%;
+  /* MyAlice-inspired teal/green palette for conversational commerce */
+  --background: 0 0% 99%;
+  --foreground: 220 13% 10%;
 
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card-foreground: 220 13% 10%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
+  --popover-foreground: 220 13% 10%;
 
-  --primary: 221 83% 53%; /* Strong electric blue */
-  --primary-foreground: 210 40% 98%;
+  --primary: 161 100% 28%; /* MyAlice teal green #00916E */
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 160 15% 95%;
+  --secondary-foreground: 220 13% 10%;
 
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 160 10% 95%;
+  --muted-foreground: 220 9% 46%;
 
-  --accent: 210 40% 96%;
-  --accent-foreground: 222 47% 11%;
+  --accent: 45 100% 79%; /* MyAlice yellow #FFEC97 */
+  --accent-foreground: 220 13% 10%;
 
   --destructive: 0 84% 60%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive-foreground: 0 0% 100%;
 
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 221 83% 53%;
+  --border: 160 10% 90%;
+  --input: 160 10% 90%;
+  --ring: 161 100% 28%;
 
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Plus Jakarta Sans', sans-serif;
+
+  --sidebar-background: 160 15% 97%;
+  --sidebar-foreground: 220 13% 10%;
+  --sidebar-primary: 161 100% 28%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 160 15% 94%;
+  --sidebar-accent-foreground: 220 13% 10%;
+  --sidebar-border: 160 10% 90%;
+  --sidebar-ring: 161 100% 28%;
 }
 
 .dark {
-  --background: 222 47% 11%;
-  --foreground: 210 40% 98%;
+  --background: 220 20% 10%;
+  --foreground: 0 0% 95%;
 
-  --card: 217 33% 17%;
-  --card-foreground: 210 40% 98%;
+  --card: 220 18% 14%;
+  --card-foreground: 0 0% 95%;
 
-  --popover: 217 33% 17%;
-  --popover-foreground: 210 40% 98%;
+  --popover: 220 18% 14%;
+  --popover-foreground: 0 0% 95%;
 
-  --primary: 217 91% 60%;
-  --primary-foreground: 222 47% 11%;
+  --primary: 161 80% 42%; /* Brighter teal for dark mode */
+  --primary-foreground: 220 20% 10%;
 
-  --secondary: 217 19% 27%;
-  --secondary-foreground: 210 40% 98%;
+  --secondary: 160 12% 20%;
+  --secondary-foreground: 0 0% 95%;
 
-  --muted: 217 19% 27%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 160 10% 18%;
+  --muted-foreground: 160 10% 60%;
 
-  --accent: 217 19% 27%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 45 80% 60%; /* Adjusted yellow for dark mode */
+  --accent-foreground: 220 20% 10%;
 
-  --destructive: 0 62% 30%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 62% 40%;
+  --destructive-foreground: 0 0% 95%;
 
-  --border: 217 19% 27%;
-  --input: 217 19% 27%;
-  --ring: 224 76% 48%;
+  --border: 160 10% 22%;
+  --input: 160 10% 22%;
+  --ring: 161 80% 42%;
+
+  --sidebar-background: 220 18% 12%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-primary: 161 80% 42%;
+  --sidebar-primary-foreground: 220 20% 10%;
+  --sidebar-accent: 160 12% 18%;
+  --sidebar-accent-foreground: 0 0% 95%;
+  --sidebar-border: 160 10% 22%;
+  --sidebar-ring: 161 80% 42%;
 }
 
 @layer base {

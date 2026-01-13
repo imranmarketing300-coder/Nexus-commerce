@@ -136,7 +136,7 @@ export const api = {
     create: {
       method: 'POST' as const,
       path: '/api/brands',
-      input: insertBrandSchema,
+      input: insertBrandSchema.omit({ tenantId: true }),
       responses: {
         201: z.custom<typeof brands.$inferSelect>(),
       },

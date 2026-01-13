@@ -1,0 +1,130 @@
+import { z } from 'zod';
+import { insertUserSchema, insertTenantSchema, insertBrandSchema, insertConversationSchema, insertMessageSchema, users, tenants, brands, conversations, messages, ROLES } from './schema';
+
+export const errorSchemas = {
+  validation: z.object({
+    message: z.string(),
+    field: z.string().optional(),
+  }),
+  notFound: z.object({
+    message: z.string(),
+  }),
+  unauthorized: z.object({
+    message: z.string(),
+  }),
+};
+
+export const api = {
+  auth: {
+    login: {
+      method: 'POST' as const,
+      path: '/api/login',
+      input: z.object({
+        username: z.string(),
+        password: z.string(),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    logout: {
+      method: 'POST' as const,
+      path: '/api/logout',
+      responses: {
+        200: z.void(),
+      },
+    },
+    me: {
+      method: 'GET' as const,
+      path: '/api/user',
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  admin: {
+    tenants: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/tenants',
+        responses: {
+          200: z.array(z.custom<typeof tenants.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/tenants',
+        input: insertTenantSchema,
+        responses: {
+          201: z.custom<typeof tenants.$inferSelect>(),
+          400: errorSchemas.validation,
+        },
+      },
+    },
+  },
+  brands: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/brands',
+      responses: {
+        200: z.array(z.custom<typeof brands.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/brands',
+      input: insertBrandSchema,
+      responses: {
+        201: z.custom<typeof brands.$inferSelect>(),
+      },
+    },
+  },
+  conversations: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/conversations',
+      responses: {
+        200: z.array(z.custom<typeof conversations.$inferSelect>()),
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/conversations/:id',
+      responses: {
+        200: z.custom<typeof conversations.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    messages: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/conversations/:id/messages',
+        responses: {
+          200: z.array(z.custom<typeof messages.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/conversations/:id/messages',
+        input: z.object({ content: z.string() }),
+        responses: {
+          201: z.custom<typeof messages.$inferSelect>(),
+        },
+      },
+    },
+  },
+};
+
+export function buildUrl(path: string, params?: Record<string, string | number>): string {
+  let url = path;
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (url.includes(`:${key}`)) {
+        url = url.replace(`:${key}`, String(value));
+      }
+    });
+  }
+  return url;
+}

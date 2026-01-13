@@ -1,16 +1,140 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import passport from "passport";
+import { Strategy as LocalStrategy } from "passport-local";
+import session from "express-session";
+import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { promisify } from "util";
+import { ROLES } from "@shared/schema";
+
+const scryptAsync = promisify(scrypt);
+
+async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${buf.toString("hex")}.${salt}`;
+}
+
+async function comparePasswords(supplied: string, stored: string) {
+  const [hashed, salt] = stored.split(".");
+  const hashedBuf = Buffer.from(hashed, "hex");
+  const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
+  return timingSafeEqual(hashedBuf, suppliedBuf);
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // === AUTH SETUP ===
+  app.use(session({
+    store: storage.sessionStore,
+    secret: process.env.SESSION_SECRET || "secret",
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: process.env.NODE_ENV === "production" }
+  }));
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.use(passport.initialize());
+  app.use(passport.session());
+
+  passport.use(new LocalStrategy(async (username, password, done) => {
+    try {
+      const user = await storage.getUserByUsername(username);
+      if (!user) return done(null, false);
+      const isValid = await comparePasswords(password, user.password);
+      if (!isValid) return done(null, false);
+      return done(null, user);
+    } catch (err) {
+      return done(err);
+    }
+  }));
+
+  passport.serializeUser((user: any, done) => done(null, user.id));
+  passport.deserializeUser(async (id: number, done) => {
+    try {
+      const user = await storage.getUser(id);
+      done(null, user);
+    } catch (err) {
+      done(err);
+    }
+  });
+
+  // === SEED DATA ===
+  const existingUser = await storage.getUserByUsername("founder");
+  if (!existingUser) {
+    const hashedPassword = await hashPassword("founder123");
+    const tenant = await storage.createTenant({ name: "Primary Tenant", slug: "primary", plan: "enterprise" });
+    await storage.createUser({ 
+      username: "founder", 
+      password: hashedPassword, 
+      email: "founder@example.com", 
+      role: ROLES.FOUNDER_SUPER_ADMIN,
+      tenantId: tenant.id
+    });
+    console.log("Seeded founder user");
+  }
+
+  // === API ROUTES ===
+  
+  // Auth
+  app.post(api.auth.login.path, passport.authenticate("local"), (req, res) => {
+    res.json(req.user);
+  });
+
+  app.post(api.auth.logout.path, (req, res, next) => {
+    req.logout((err) => {
+      if (err) return next(err);
+      res.sendStatus(200);
+    });
+  });
+
+  app.get(api.auth.me.path, (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    res.json(req.user);
+  });
+
+  // Middleware for RBAC
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    next();
+  };
+
+  const requireSuperAdmin = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated() || req.user.role !== ROLES.FOUNDER_SUPER_ADMIN) {
+      return res.sendStatus(403);
+    }
+    next();
+  };
+
+  // Tenants (Super Admin)
+  app.get(api.admin.tenants.list.path, requireSuperAdmin, async (req, res) => {
+    const tenants = await storage.getTenants();
+    res.json(tenants);
+  });
+
+  app.post(api.admin.tenants.create.path, requireSuperAdmin, async (req, res) => {
+    const input = api.admin.tenants.create.input.parse(req.body);
+    const tenant = await storage.createTenant(input);
+    res.status(201).json(tenant);
+  });
+
+  // Brands
+  app.get(api.brands.list.path, requireAuth, async (req, res) => {
+    const brands = await storage.getBrands(req.user!.tenantId);
+    res.json(brands);
+  });
+
+  // Conversations
+  app.get(api.conversations.list.path, requireAuth, async (req, res) => {
+    // In a real app, filter by tenant/brand
+    if (!req.user?.tenantId) return res.json([]);
+    const convs = await storage.getConversations(req.user.tenantId);
+    res.json(convs);
+  });
 
   return httpServer;
 }

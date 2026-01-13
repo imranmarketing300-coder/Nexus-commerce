@@ -116,6 +116,16 @@ export async function registerRoutes(
     const targetUser = await storage.getUser(userId);
     if (!targetUser) return res.sendStatus(404);
     
+    // Log impersonation
+    await storage.createAuditLog({
+      userId: req.user!.id,
+      action: "user.impersonate",
+      entityType: "user",
+      entityId: userId,
+      impersonatorId: req.user!.id,
+      changes: { targetUserId: userId },
+    });
+    
     req.login(targetUser, (err) => {
       if (err) return res.sendStatus(500);
       res.json(targetUser);
@@ -140,6 +150,36 @@ export async function registerRoutes(
     res.json(tenant);
   });
 
+  // Integrations (Super Admin)
+  app.get(api.admin.integrations.list.path, requireSuperAdmin, async (req, res) => {
+    const integrations = await storage.getIntegrations();
+    res.json(integrations);
+  });
+
+  app.post(api.admin.integrations.create.path, requireSuperAdmin, async (req, res) => {
+    const input = api.admin.integrations.create.input.parse(req.body);
+    const integration = await storage.createIntegration(input);
+    res.status(201).json(integration);
+  });
+
+  app.patch(api.admin.integrations.updateStatus.path, requireSuperAdmin, async (req, res) => {
+    const { status } = req.body;
+    const integration = await storage.updateIntegrationStatus(Number(req.params.id), status);
+    res.json(integration);
+  });
+
+  // Billing (Super Admin)
+  app.get(api.admin.billing.invoices.list.path, requireSuperAdmin, async (req, res) => {
+    const invoices = await storage.getInvoices();
+    res.json(invoices);
+  });
+
+  app.post(api.admin.billing.invoices.create.path, requireSuperAdmin, async (req, res) => {
+    const input = api.admin.billing.invoices.create.input.parse(req.body);
+    const invoice = await storage.createInvoice(input);
+    res.status(201).json(invoice);
+  });
+
   // Brands
   app.get(api.brands.list.path, requireAuth, async (req, res) => {
     const brands = await storage.getBrands(req.user!.tenantId);
@@ -151,6 +191,11 @@ export async function registerRoutes(
     if (!req.user?.tenantId) return res.json([]);
     const convs = await storage.getConversations(req.user.tenantId);
     res.json(convs);
+  });
+
+  app.get(api.conversations.messages.list.path, requireAuth, async (req, res) => {
+    const messages = await storage.getMessages(Number(req.params.id));
+    res.json(messages);
   });
 
   return httpServer;

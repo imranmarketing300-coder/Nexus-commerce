@@ -8,6 +8,10 @@ import LoginPage from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
 import Inbox from "@/pages/inbox";
 import AdminTenants from "@/pages/admin-tenants";
+import AdminIntegrations from "@/pages/admin-integrations";
+import AdminBilling from "@/pages/admin-billing";
+import AdminAudit from "@/pages/admin-audit";
+import AdminSecurity from "@/pages/admin-security";
 import Brands from "@/pages/brands";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
@@ -47,6 +51,38 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <AdminTenants />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/admin/integrations">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminIntegrations />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/admin/billing">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminBilling />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/admin/audit">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminAudit />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/admin/security">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminSecurity />
           </LayoutShell>
         </ProtectRoute>
       </Route>

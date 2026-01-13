@@ -199,6 +199,15 @@ export async function registerRoutes(
     res.json(brands);
   });
 
+  app.post(api.brands.create.path, requireAuth, async (req, res) => {
+    const input = api.brands.create.input.parse(req.body);
+    const brand = await storage.createBrand({
+      ...input,
+      tenantId: req.user!.tenantId,
+    });
+    res.status(201).json(brand);
+  });
+
   // Conversations
   app.get(api.conversations.list.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json([]);

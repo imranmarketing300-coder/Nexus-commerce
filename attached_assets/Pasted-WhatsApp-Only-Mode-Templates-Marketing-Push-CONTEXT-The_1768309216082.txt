@@ -1,0 +1,237 @@
+WhatsApp-Only Mode + Templates + Marketing Push
+🔹 CONTEXT
+
+The platform supports multiple channels (WhatsApp, Instagram, Messenger, Live Chat, etc.), but:
+
+Some tenants want WhatsApp Business API ONLY
+
+Other channels must be completely disabled
+
+WhatsApp must support:
+
+Template visibility
+
+Template status (approved / rejected / pending)
+
+Marketing & utility message pushes
+
+This must work per tenant, enforced both backend + frontend.
+
+🔹 OBJECTIVE
+
+Implement a WhatsApp-Only Tenant Mode with:
+
+Strict channel restriction
+
+WhatsApp Business API template management
+
+WhatsApp broadcast / marketing push capability
+
+Founder-level control over availability
+
+🔹 FLOW 1: CHANNEL RESTRICTION (CRITICAL)
+Founder Controls (Authoritative)
+
+Founder can set for each tenant:
+
+allowed_channels: ["whatsapp"]
+
+
+or
+
+allowed_channels: ["whatsapp", "instagram", "live_chat"]
+
+Enforcement Rules
+
+If a channel is NOT in allowed_channels:
+
+❌ No UI entry
+
+❌ No backend access
+
+❌ No API calls
+
+❌ No webhooks registered
+
+This must be enforced in:
+
+Middleware
+
+Feature flags
+
+Integration services
+
+⚠️ UI hiding alone is NOT sufficient.
+
+🔹 FLOW 2: TENANT UI (WHATSAPP-ONLY EXPERIENCE)
+
+When tenant is WhatsApp-only:
+
+Sidebar
+
+Show:
+
+Inbox (WhatsApp)
+
+WhatsApp Templates
+
+WhatsApp Campaigns
+
+Hide:
+
+Instagram
+
+Messenger
+
+Live Chat
+
+Any other channels
+
+Inbox
+
+Only WhatsApp conversations load
+
+WhatsApp labels, metadata & message types supported
+
+🔹 FLOW 3: WHATSAPP BUSINESS API TEMPLATES
+
+Tenant must be able to:
+
+View Templates
+
+Template name
+
+Category (Marketing / Utility / Authentication)
+
+Status (Approved / Pending / Rejected)
+
+Language
+
+Last updated
+
+Sync Logic
+
+Fetch templates from WhatsApp Business API
+
+Store per tenant
+
+Refresh on demand
+
+Handle rejected templates gracefully
+
+Founder can:
+
+See template usage volume
+
+Disable marketing templates if needed
+
+🔹 FLOW 4: WHATSAPP MARKETING PUSH (BROADCAST)
+
+Enable WhatsApp Campaigns for allowed tenants.
+
+Tenant Can:
+
+Select approved Marketing templates
+
+Choose audience (tags / segments)
+
+Preview message
+
+Schedule or send instantly
+
+See delivery status (sent / failed)
+
+System Must:
+
+Enforce WhatsApp rate limits
+
+Enforce opt-in compliance
+
+Enforce daily/monthly message caps
+
+Log every broadcast in audit logs
+
+🔹 FLOW 5: PLAN-BASED CONTROL
+
+Plans may define:
+
+WhatsApp-only vs multi-channel
+
+Monthly WhatsApp message cap
+
+Marketing template access (on/off)
+
+Founder can:
+
+Override plan defaults per tenant
+
+Lock WhatsApp marketing for compliance reasons
+
+🔹 FLOW 6: FOUNDER VISIBILITY
+
+Founder dashboard must show:
+
+WhatsApp-only tenants count
+
+WhatsApp message volume per tenant
+
+Marketing vs utility message ratio
+
+Template approval success rate
+
+Founder can:
+
+Disable WhatsApp for a tenant instantly
+
+Pause all outgoing marketing messages globally
+
+🔹 FLOW 7: SECURITY & COMPLIANCE
+
+Ensure:
+
+Opt-in verification before marketing push
+
+Template usage logged
+
+Message payloads traceable
+
+Country-specific WhatsApp rules respected
+
+Any violation:
+➡️ Block send
+➡️ Log incident
+➡️ Notify founder
+
+🔹 EDGE CASES TO HANDLE
+
+Tenant upgrades from WhatsApp-only → multi-channel
+
+Tenant downgrades to WhatsApp-only
+
+Templates rejected after approval
+
+Marketing push hits limit mid-campaign
+
+Founder disables marketing during active campaign
+
+System must:
+
+Stop safely
+
+Notify tenant
+
+Preserve message integrity
+
+🔹 FINAL ACCEPTANCE CRITERIA
+
+Do not mark complete unless:
+
+WhatsApp-only tenants cannot access other channels
+
+WhatsApp templates are visible & synced
+
+Marketing pushes work using approved templates
+
+Limits & compliance enforced
+
+Founder has full visibility & override power

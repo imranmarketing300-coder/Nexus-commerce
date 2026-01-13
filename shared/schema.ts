@@ -16,6 +16,18 @@ export const ROLES = {
 export type Role = keyof typeof ROLES;
 export const rolesEnum = Object.values(ROLES) as [string, ...string[]];
 
+// === CHANNEL TYPES ===
+export const CHANNELS = {
+  WHATSAPP: "whatsapp",
+  INSTAGRAM: "instagram",
+  MESSENGER: "messenger",
+  LIVE_CHAT: "live_chat",
+  EMAIL: "email",
+} as const;
+
+export type Channel = typeof CHANNELS[keyof typeof CHANNELS];
+export const channelsList = Object.values(CHANNELS) as [string, ...string[]];
+
 // === TENANTS ===
 export const tenants = pgTable("tenants", {
   id: serial("id").primaryKey(),
@@ -23,11 +35,14 @@ export const tenants = pgTable("tenants", {
   slug: text("slug").notNull().unique(),
   plan: text("plan").default("free").notNull(), // 'free', 'pro', 'enterprise'
   status: text("status").default("active").notNull(), // 'active', 'suspended'
+  allowedChannels: text("allowed_channels").array().default(["whatsapp", "instagram", "messenger", "live_chat"]),
   limits: jsonb("limits").$type<{
     messages: number;
     agents: number;
     brands: number;
-  }>().default({ messages: 1000, agents: 5, brands: 1 }),
+    whatsappMessages?: number;
+    marketingEnabled?: boolean;
+  }>().default({ messages: 1000, agents: 5, brands: 1, whatsappMessages: 500, marketingEnabled: true }),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -112,6 +127,80 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// === WHATSAPP TEMPLATES ===
+export const whatsappTemplates = pgTable("whatsapp_templates", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  templateId: text("template_id").notNull(), // WhatsApp API template ID
+  name: text("name").notNull(),
+  category: text("category").notNull(), // 'MARKETING', 'UTILITY', 'AUTHENTICATION'
+  language: text("language").notNull(),
+  status: text("status").notNull(), // 'APPROVED', 'PENDING', 'REJECTED'
+  components: jsonb("components").$type<{
+    type: string;
+    format?: string;
+    text?: string;
+    buttons?: Array<{ type: string; text: string; url?: string }>;
+  }[]>(),
+  lastSyncedAt: timestamp("last_synced_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// === CAMPAIGN SEGMENTS ===
+export const campaignSegments = pgTable("campaign_segments", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  name: text("name").notNull(),
+  filters: jsonb("filters").$type<{
+    tags?: string[];
+    channels?: string[];
+    lastMessageDays?: number;
+    optInStatus?: string;
+  }>(),
+  estimatedSize: integer("estimated_size").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// === WHATSAPP CAMPAIGNS ===
+export const whatsappCampaigns = pgTable("whatsapp_campaigns", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  name: text("name").notNull(),
+  templateId: integer("template_id").references(() => whatsappTemplates.id).notNull(),
+  segmentId: integer("segment_id").references(() => campaignSegments.id),
+  status: text("status").default("draft").notNull(), // 'draft', 'scheduled', 'sending', 'completed', 'paused', 'failed'
+  scheduledFor: timestamp("scheduled_for"),
+  sentCount: integer("sent_count").default(0),
+  deliveredCount: integer("delivered_count").default(0),
+  failedCount: integer("failed_count").default(0),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+// === SUBSCRIBER OPT-INS ===
+export const subscriberOptIns = pgTable("subscriber_opt_ins", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  channel: text("channel").notNull(),
+  optInStatus: text("opt_in_status").default("pending").notNull(), // 'pending', 'confirmed', 'revoked'
+  optInSource: text("opt_in_source"), // 'website', 'whatsapp', 'import'
+  optInAt: timestamp("opt_in_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// === WHATSAPP USAGE TRACKING ===
+export const whatsappUsage = pgTable("whatsapp_usage", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  date: timestamp("date").notNull(),
+  messagesSent: integer("messages_sent").default(0),
+  templatesUsed: integer("templates_used").default(0),
+  marketingMessages: integer("marketing_messages").default(0),
+  utilityMessages: integer("utility_messages").default(0),
+});
+
 // === RELATIONS ===
 export const usersRelations = relations(users, ({ one, many }) => ({
   tenant: one(tenants, { fields: [users.tenantId], references: [tenants.id] }),
@@ -140,6 +229,11 @@ export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true,
 export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
 export const insertConversationSchema = createInsertSchema(conversations).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
+export const insertWhatsappTemplateSchema = createInsertSchema(whatsappTemplates).omit({ id: true, createdAt: true, lastSyncedAt: true });
+export const insertCampaignSegmentSchema = createInsertSchema(campaignSegments).omit({ id: true, createdAt: true });
+export const insertWhatsappCampaignSchema = createInsertSchema(whatsappCampaigns).omit({ id: true, createdAt: true, completedAt: true });
+export const insertSubscriberOptInSchema = createInsertSchema(subscriberOptIns).omit({ id: true, createdAt: true });
+export const insertWhatsappUsageSchema = createInsertSchema(whatsappUsage).omit({ id: true });
 
 // === TYPES ===
 export type User = typeof users.$inferSelect;
@@ -151,3 +245,8 @@ export type Invoice = typeof invoices.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type WhatsappTemplate = typeof whatsappTemplates.$inferSelect;
+export type CampaignSegment = typeof campaignSegments.$inferSelect;
+export type WhatsappCampaign = typeof whatsappCampaigns.$inferSelect;
+export type SubscriberOptIn = typeof subscriberOptIns.$inferSelect;
+export type WhatsappUsage = typeof whatsappUsage.$inferSelect;

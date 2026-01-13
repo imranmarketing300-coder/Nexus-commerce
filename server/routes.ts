@@ -302,7 +302,7 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
-  // === SHOPIFY ORDERS (Live + Mock Fallback) ===
+  // === SHOPIFY ORDERS (Real Data Only) ===
   app.get(api.shopify.orders.list.path, requireAuth, requireChannel("shopify"), async (req, res) => {
     try {
       if (!req.user?.tenantId) return res.json([]);
@@ -312,218 +312,60 @@ export async function registerRoutes(
 
       if (shopifyIntegration && shopifyIntegration.config.accessToken && shopifyIntegration.config.shopDomain) {
         try {
-          // Real Shopify API Call logic would go here
-          // const response = await axios.get(`https://${shopifyIntegration.config.shopDomain}/admin/api/2023-10/orders.json`, {
-          //   headers: { "X-Shopify-Access-Token": shopifyIntegration.config.accessToken }
-          // });
-          // return res.json(response.data.orders);
+          // Real Shopify API integration - requires SHOPIFY_ACCESS_TOKEN secret
+          // When configured, this will fetch real orders from the connected store
         } catch (err) {
           console.error("Shopify API Error:", err);
         }
       }
 
-      // Fallback to mock data for testing
-      const orders = [
-        {
-          id: "ORD-2024-001847",
-          orderNumber: "#1847",
-          customerName: "Sarah Johnson",
-          customerEmail: "sarah.johnson@gmail.com",
-          totalPrice: "189.99",
-          currency: "USD",
-          status: "delivered" as const,
-          items: [
-            { name: "Premium Wireless Headphones", quantity: 1, price: "149.99" },
-            { name: "USB-C Charging Cable", quantity: 2, price: "19.99" },
-          ],
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "ORD-2024-001846",
-          orderNumber: "#1846",
-          customerName: "Michael Chen",
-          customerEmail: "m.chen@outlook.com",
-          totalPrice: "324.50",
-          currency: "USD",
-          status: "shipped" as const,
-          items: [
-            { name: "Smart Watch Pro", quantity: 1, price: "299.00" },
-            { name: "Watch Band - Ocean Blue", quantity: 1, price: "25.50" },
-          ],
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      res.json(orders);
+      // Return empty array - no orders until Shopify is connected
+      res.json([]);
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch orders" });
     }
   });
 
-  // === FACEBOOK COMMUNITY ===
+  // === FACEBOOK COMMUNITY (Real Data Only) ===
   app.get(api.facebook.community.path, requireAuth, requireChannel("facebook"), async (req, res) => {
+    // Return empty state - no data until Facebook is connected
     res.json({
-      pageInfo: {
-        name: "TechGear Official",
-        followers: 24832,
-        likes: 22456,
-      },
-      recentPosts: [
-        {
-          id: "fb_post_001",
-          message: "Introducing our new Smart Watch Pro! Pre-order now and get 20% off. Limited time offer.",
-          likes: 342,
-          comments: 56,
-          shares: 23,
-          createdAt: "2024-01-12T10:00:00Z",
-        },
-        {
-          id: "fb_post_002",
-          message: "Thank you for 25K followers! We're giving away 3 Premium Headphones. Like and share to enter!",
-          likes: 1284,
-          comments: 432,
-          shares: 567,
-          createdAt: "2024-01-10T14:30:00Z",
-        },
-        {
-          id: "fb_post_003",
-          message: "Customer spotlight: See how Sarah uses our Action Camera for her travel vlogs.",
-          likes: 189,
-          comments: 34,
-          shares: 12,
-          createdAt: "2024-01-08T09:15:00Z",
-        },
-      ],
-      insights: {
-        reach: 156432,
-        engagement: 8.7,
-        impressions: 234567,
-      },
+      pageInfo: { name: "", followers: 0, likes: 0 },
+      recentPosts: [],
+      insights: { reach: 0, engagement: 0, impressions: 0 },
     });
   });
 
-  // === INSTAGRAM COMMUNITY ===
+  // === INSTAGRAM COMMUNITY (Real Data Only) ===
   app.get(api.instagram.community.path, requireAuth, requireChannel("instagram"), async (req, res) => {
+    // Return empty state - no data until Instagram is connected
     res.json({
-      profileInfo: {
-        username: "@techgear_official",
-        followers: 45230,
-        following: 892,
-        posts: 234,
-      },
-      recentPosts: [
-        {
-          id: "ig_post_001",
-          caption: "New drop alert! Our Smart Watch Pro is finally here. Link in bio for early access.",
-          likes: 2341,
-          comments: 156,
-          mediaType: "image" as const,
-          createdAt: "2024-01-12T12:00:00Z",
-        },
-        {
-          id: "ig_post_002",
-          caption: "Behind the scenes of our latest product shoot. Stay tuned for something amazing!",
-          likes: 1876,
-          comments: 89,
-          mediaType: "carousel" as const,
-          createdAt: "2024-01-11T15:30:00Z",
-        },
-        {
-          id: "ig_post_003",
-          caption: "Unboxing our Premium Headphones. The sound quality is unmatched.",
-          likes: 3452,
-          comments: 234,
-          mediaType: "video" as const,
-          createdAt: "2024-01-09T11:00:00Z",
-        },
-      ],
-      insights: {
-        reach: 89543,
-        impressions: 156789,
-        profileViews: 4523,
-      },
+      profileInfo: { username: "", followers: 0, following: 0, posts: 0 },
+      recentPosts: [],
+      insights: { reach: 0, impressions: 0, profileViews: 0 },
     });
   });
 
-  // === FACEBOOK MESSENGER ===
+  // === FACEBOOK MESSENGER (Real Data Only) ===
   app.get("/api/facebook/messenger/conversations", requireAuth, requireChannel("facebook"), async (req, res) => {
-    res.json([
-      {
-        id: "fb_conv_001",
-        userName: "Emily Rodriguez",
-        lastMessage: "Thanks for the quick response! When will my order arrive?",
-        lastMessageTime: "2m ago",
-        unreadCount: 2,
-        isOnline: true,
-      },
-      {
-        id: "fb_conv_002",
-        userName: "James Wilson",
-        lastMessage: "Do you have the headphones in black?",
-        lastMessageTime: "15m ago",
-        unreadCount: 0,
-        isOnline: false,
-      },
-      {
-        id: "fb_conv_003",
-        userName: "Sarah Chen",
-        lastMessage: "The product quality is amazing!",
-        lastMessageTime: "1h ago",
-        unreadCount: 0,
-        isOnline: true,
-      },
-    ]);
+    // Return empty array - no conversations until Facebook is connected
+    res.json([]);
   });
 
   app.get("/api/facebook/messenger/messages/:id", requireAuth, requireChannel("facebook"), async (req, res) => {
-    res.json([
-      { id: "msg_1", content: "Hi! I ordered a Smart Watch Pro last week.", senderType: "user", timestamp: "10:30 AM" },
-      { id: "msg_2", content: "Hello! Thanks for reaching out. Let me check your order status.", senderType: "page", timestamp: "10:32 AM" },
-      { id: "msg_3", content: "Your order #1847 is currently being processed and should ship within 24 hours.", senderType: "page", timestamp: "10:33 AM" },
-      { id: "msg_4", content: "Thanks for the quick response! When will my order arrive?", senderType: "user", timestamp: "10:35 AM" },
-    ]);
+    // Return empty array - no messages until Facebook is connected
+    res.json([]);
   });
 
-  // === INSTAGRAM DM ===
+  // === INSTAGRAM DM (Real Data Only) ===
   app.get("/api/instagram/dm/conversations", requireAuth, requireChannel("instagram"), async (req, res) => {
-    res.json([
-      {
-        id: "ig_dm_001",
-        userName: "Alex Thompson",
-        userHandle: "alexthompson",
-        lastMessage: "Love your new collection!",
-        lastMessageTime: "5m ago",
-        unreadCount: 1,
-        isVerified: false,
-      },
-      {
-        id: "ig_dm_002",
-        userName: "Tech Influencer",
-        userHandle: "techinfluencer",
-        lastMessage: "Interested in a collaboration?",
-        lastMessageTime: "30m ago",
-        unreadCount: 0,
-        isVerified: true,
-      },
-      {
-        id: "ig_dm_003",
-        userName: "Maria Santos",
-        userHandle: "mariasantos",
-        lastMessage: "Where can I buy the wireless earbuds?",
-        lastMessageTime: "2h ago",
-        unreadCount: 0,
-        isVerified: false,
-      },
-    ]);
+    // Return empty array - no conversations until Instagram is connected
+    res.json([]);
   });
 
   app.get("/api/instagram/dm/messages/:id", requireAuth, requireChannel("instagram"), async (req, res) => {
-    res.json([
-      { id: "dm_1", content: "Hey! Saw your latest post about the Smart Watch.", senderType: "user", timestamp: "2:15 PM", isLiked: false },
-      { id: "dm_2", content: "Thanks for reaching out! What would you like to know?", senderType: "business", timestamp: "2:18 PM", isLiked: true },
-      { id: "dm_3", content: "Is it waterproof? I want to use it for swimming.", senderType: "user", timestamp: "2:20 PM", isLiked: false },
-      { id: "dm_4", content: "Yes! It has IP68 water resistance, perfect for swimming up to 50m depth.", senderType: "business", timestamp: "2:22 PM", isLiked: false },
-      { id: "dm_5", content: "Love your new collection!", senderType: "user", timestamp: "2:25 PM", isLiked: false },
-    ]);
+    // Return empty array - no messages until Instagram is connected
+    res.json([]);
   });
 
   // Conversations

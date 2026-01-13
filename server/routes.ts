@@ -217,7 +217,6 @@ export async function registerRoutes(
     res.json(tenant);
   });
 
-  // Integrations (Super Admin)
   app.get(api.admin.integrations.list.path, requireSuperAdmin, async (req, res) => {
     const integrations = await storage.getIntegrations();
     res.json(integrations);
@@ -225,7 +224,10 @@ export async function registerRoutes(
 
   app.post(api.admin.integrations.create.path, requireSuperAdmin, async (req, res) => {
     const input = api.admin.integrations.create.input.parse(req.body);
-    const integration = await storage.createIntegration(input);
+    const integration = await storage.createIntegration({
+      ...input,
+      config: input.config as any // Schema now supports typed config
+    });
     res.status(201).json(integration);
   });
 

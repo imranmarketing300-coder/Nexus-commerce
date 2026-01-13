@@ -156,6 +156,16 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async updateIntegrationConfig(id: number, config: any): Promise<Integration> {
+    const [integration] = await db
+      .update(integrations)
+      .set({ config })
+      .where(eq(integrations.id, id))
+      .returning();
+    if (!integration) throw new Error("Integration not found");
+    return integration;
+  }
+
   async getInvoices(tenantId?: number): Promise<Invoice[]> {
     if (tenantId) {
       return db.select().from(invoices).where(eq(invoices.tenantId, tenantId));

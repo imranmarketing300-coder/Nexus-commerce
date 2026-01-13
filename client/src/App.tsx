@@ -181,54 +181,12 @@ function Router() {
         </ProtectRoute>
       </Route>
 
-      {/* Legacy admin routes - redirect to founder */}
-      <Route path="/admin/tenants">
-        <ProtectRoute>
-          <LayoutShell>
-            <AdminTenants />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
-
-      <Route path="/admin/tenants/:id">
-        <ProtectRoute>
-          <LayoutShell>
-            <TenantDetail />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
-
-      <Route path="/admin/integrations">
-        <ProtectRoute>
-          <LayoutShell>
-            <AdminIntegrations />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
-
-      <Route path="/admin/billing">
-        <ProtectRoute>
-          <LayoutShell>
-            <AdminBilling />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
-
-      <Route path="/admin/audit">
-        <ProtectRoute>
-          <LayoutShell>
-            <AdminAudit />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
-
-      <Route path="/admin/security">
-        <ProtectRoute>
-          <LayoutShell>
-            <AdminSecurity />
-          </LayoutShell>
-        </ProtectRoute>
-      </Route>
+      {/* Tenant Admin Legacy Routes (Redirected) */}
+      <Route path="/admin/tenants" component={() => { window.location.href = "/founder/tenants"; return null; }} />
+      <Route path="/admin/integrations" component={() => { window.location.href = "/founder/integrations"; return null; }} />
+      <Route path="/admin/billing" component={() => { window.location.href = "/founder/billing"; return null; }} />
+      <Route path="/admin/audit" component={() => { window.location.href = "/founder/logs"; return null; }} />
+      <Route path="/admin/security" component={() => { window.location.href = "/founder/security"; return null; }} />
 
       <Route component={NotFound} />
     </Switch>

@@ -81,7 +81,16 @@ export const integrations = pgTable("integrations", {
   type: text("type").notNull(), // 'whatsapp', 'shopify', 'messenger'
   tenantId: integer("tenant_id").references(() => tenants.id),
   brandId: integer("brand_id").references(() => brands.id),
-  config: jsonb("config").notNull(), // Encrypted credentials would go here
+  config: jsonb("config").$type<{
+    apiKey?: string;
+    apiSecret?: string;
+    accessToken?: string;
+    shopDomain?: string;
+    webhookSecret?: string;
+    pageId?: string;
+    appId?: string;
+    appSecret?: string;
+  }>().notNull(), // Encrypted credentials would go here in production
   status: text("status").default("active").notNull(),
   healthScore: integer("health_score").default(100),
   lastError: text("last_error"),

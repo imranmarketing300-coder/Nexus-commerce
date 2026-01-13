@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, LineChart, Line } from "recharts";
-import { Building2, Users, MessageSquare, DollarSign, TrendingUp, AlertTriangle, Cpu, Activity } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { Building2, Users, MessageSquare, DollarSign, TrendingUp, Cpu, Activity } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function FounderDashboard() {
   const { data: tenantsData, isLoading: tenantsLoading } = useQuery({
@@ -12,6 +12,10 @@ export default function FounderDashboard() {
 
   const { data: invoices } = useQuery({
     queryKey: ["/api/admin/billing/invoices"],
+  });
+
+  const { data: platformStats } = useQuery<{ totalConversations: number; totalMessages: number; aiHandledCount: number }>({
+    queryKey: ["/api/admin/platform-stats"],
   });
 
   const tenants = Array.isArray(tenantsData) ? tenantsData : [];
@@ -24,42 +28,24 @@ export default function FounderDashboard() {
     return acc + (planPrices[t.plan] || 0);
   }, 0);
 
-  const weeklyData = [
-    { name: "Mon", conversations: 1240, aiHandled: 870 },
-    { name: "Tue", conversations: 1580, aiHandled: 1100 },
-    { name: "Wed", conversations: 2100, aiHandled: 1470 },
-    { name: "Thu", conversations: 1890, aiHandled: 1320 },
-    { name: "Fri", conversations: 2340, aiHandled: 1640 },
-    { name: "Sat", conversations: 980, aiHandled: 690 },
-    { name: "Sun", conversations: 720, aiHandled: 500 },
-  ];
-
-  const aiUsageData = [
-    { name: "GPT-4o", value: 45, fill: "hsl(var(--primary))" },
-    { name: "GPT-4o-mini", value: 35, fill: "hsl(var(--primary)/0.7)" },
-    { name: "Claude", value: 20, fill: "hsl(var(--primary)/0.4)" },
-  ];
-
-  const mrrTrend = [
-    { month: "Aug", mrr: 12400 },
-    { month: "Sep", mrr: 15600 },
-    { month: "Oct", mrr: 18900 },
-    { month: "Nov", mrr: 22100 },
-    { month: "Dec", mrr: 26800 },
-    { month: "Jan", mrr: totalMRR || 29900 },
-  ];
-
-  const alerts = [
-    { type: "warning", title: "AI Limit Approaching", message: "Tenant 'Acme Corp' has used 85% of AI tokens" },
-  ];
-
-  const totalConversationsToday = weeklyData.reduce((acc, d) => acc + d.conversations, 0);
-  const totalAiHandled = weeklyData.reduce((acc, d) => acc + d.aiHandled, 0);
-  const aiHandledPercent = Math.round((totalAiHandled / totalConversationsToday) * 100);
-  const estimatedAiCost = (totalAiHandled * 0.002).toFixed(2);
+  const totalConversations = platformStats?.totalConversations || 0;
+  const aiHandledCount = platformStats?.aiHandledCount || 0;
+  const aiHandledPercent = totalConversations > 0 
+    ? Math.round((aiHandledCount / totalConversations) * 100) 
+    : 0;
+  const estimatedAiCost = (aiHandledCount * 0.002).toFixed(2);
 
   if (tenantsLoading) {
-    return <div className="p-8" data-testid="loading-dashboard">Loading dashboard...</div>;
+    return (
+      <div className="space-y-6" data-testid="loading-dashboard">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -68,18 +54,6 @@ export default function FounderDashboard() {
         <h1 className="text-2xl font-bold" data-testid="text-page-title">Platform Overview</h1>
         <p className="text-muted-foreground">Real-time metrics across all tenants</p>
       </div>
-
-      {alerts.length > 0 && (
-        <div className="space-y-2">
-          {alerts.map((alert, i) => (
-            <Alert key={i} variant="default" className="border-amber-500/50 bg-amber-500/5" data-testid={`alert-${i}`}>
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
-              <AlertTitle>{alert.title}</AlertTitle>
-              <AlertDescription>{alert.message}</AlertDescription>
-            </Alert>
-          ))}
-        </div>
-      )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card data-testid="card-total-tenants">
@@ -105,18 +79,18 @@ export default function FounderDashboard() {
             <div className="text-2xl font-bold" data-testid="text-mrr">${totalMRR.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <TrendingUp className="h-3 w-3 text-green-500" />
-              <span className="text-green-500">+12%</span> from last month
+              Based on active subscriptions
             </p>
           </CardContent>
         </Card>
 
         <Card data-testid="card-conversations">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Conversations (7d)</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Conversations</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-conversations">{totalConversationsToday.toLocaleString()}</div>
+            <div className="text-2xl font-bold" data-testid="text-conversations">{totalConversations.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Across all tenants</p>
           </CardContent>
         </Card>
@@ -136,85 +110,81 @@ export default function FounderDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4" data-testid="card-conversation-chart">
           <CardHeader>
-            <CardTitle>Weekly Conversation Volume</CardTitle>
-            <CardDescription>Total vs AI-handled conversations</CardDescription>
+            <CardTitle>Conversation Volume</CardTitle>
+            <CardDescription>Platform-wide conversation activity</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weeklyData}>
-                  <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip 
-                    cursor={{ fill: 'transparent' }}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                  />
-                  <Bar dataKey="conversations" name="Total" fill="hsl(var(--primary)/0.3)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="aiHandled" name="AI Handled" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-[300px] flex items-center justify-center">
+              {totalConversations === 0 ? (
+                <div className="text-center text-muted-foreground">
+                  <Activity className="w-12 h-12 mx-auto opacity-20 mb-2" />
+                  <p className="text-sm">No conversation data yet</p>
+                  <p className="text-xs">Data will appear when tenants start using the platform</p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={[{ name: "Total", conversations: totalConversations, aiHandled: aiHandledCount }]}>
+                    <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                    <Tooltip 
+                      cursor={{ fill: 'transparent' }}
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    />
+                    <Bar dataKey="conversations" name="Total" fill="hsl(var(--primary)/0.3)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="aiHandled" name="AI Handled" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </CardContent>
         </Card>
 
         <Card className="col-span-3" data-testid="card-mrr-trend">
           <CardHeader>
-            <CardTitle>MRR Trend</CardTitle>
-            <CardDescription>Monthly recurring revenue growth</CardDescription>
+            <CardTitle>Revenue Overview</CardTitle>
+            <CardDescription>Current monthly recurring revenue</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={mrrTrend}>
-                  <XAxis dataKey="month" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} />
-                  <Tooltip 
-                    formatter={(value: number) => [`$${value.toLocaleString()}`, 'MRR']}
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                  />
-                  <Line type="monotone" dataKey="mrr" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ fill: "hsl(var(--primary))" }} />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="h-[300px] flex items-center justify-center">
+              {totalMRR === 0 ? (
+                <div className="text-center text-muted-foreground">
+                  <DollarSign className="w-12 h-12 mx-auto opacity-20 mb-2" />
+                  <p className="text-sm">No revenue data yet</p>
+                  <p className="text-xs">Revenue will appear when tenants upgrade to paid plans</p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={[{ month: "Current", mrr: totalMRR }]}>
+                    <XAxis dataKey="month" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
+                    <Tooltip 
+                      formatter={(value: number) => [`$${value.toLocaleString()}`, 'MRR']}
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    />
+                    <Line type="monotone" dataKey="mrr" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ fill: "hsl(var(--primary))" }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card data-testid="card-ai-model-usage">
-          <CardHeader>
-            <CardTitle>AI Model Usage</CardTitle>
-            <CardDescription>Distribution by model</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={aiUsageData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={80}
-                    paddingAngle={2}
-                    dataKey="value"
-                    label={({ name, value }) => `${name}: ${value}%`}
-                  />
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="col-span-2" data-testid="card-top-tenants">
-          <CardHeader>
-            <CardTitle>Top Tenants by Usage</CardTitle>
-            <CardDescription>Highest conversation volume this month</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {tenants.slice(0, 5).map((tenant: any, i: number) => (
+      <Card data-testid="card-top-tenants">
+        <CardHeader>
+          <CardTitle>All Tenants</CardTitle>
+          <CardDescription>Registered organizations on the platform</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {tenants.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Building2 className="w-12 h-12 mx-auto opacity-20 mb-2" />
+                <p className="text-sm">No tenants registered yet</p>
+                <p className="text-xs">Create your first tenant to get started</p>
+              </div>
+            ) : (
+              tenants.slice(0, 5).map((tenant: any, i: number) => (
                 <div key={tenant.id} className="flex items-center justify-between" data-testid={`row-tenant-${tenant.id}`}>
                   <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">
@@ -226,20 +196,16 @@ export default function FounderDashboard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium" data-testid={`text-tenant-messages-${tenant.id}`}>{Math.floor(Math.random() * 5000 + 1000)} msgs</p>
                     <Badge variant={tenant.status === "active" ? "default" : "secondary"} className="text-xs" data-testid={`badge-tenant-status-${tenant.id}`}>
                       {tenant.status}
                     </Badge>
                   </div>
                 </div>
-              ))}
-              {!tenants.length && (
-                <p className="text-sm text-muted-foreground text-center py-4">No tenants yet</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

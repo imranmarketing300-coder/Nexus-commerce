@@ -1,14 +1,37 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Shield, Lock, AlertTriangle, Power, Key, Users, Ban } from "lucide-react";
 
 export default function AdminSecurity() {
   const [globalKillSwitch, setGlobalKillSwitch] = useState(false);
   const [aiKillSwitch, setAiKillSwitch] = useState(false);
+
+  const { data: securityStats, isLoading } = useQuery<{ activeSessions: number; failedLogins: number; blockedIps: number }>({
+    queryKey: ["/api/admin/security-stats"],
+  });
+
+  const activeSessions = securityStats?.activeSessions || 0;
+  const failedLogins = securityStats?.failedLogins || 0;
+  const blockedIps = securityStats?.blockedIps || 0;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6" data-testid="loading-security">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2].map((i) => (
+            <Skeleton key={i} className="h-48" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6" data-testid="page-admin-security">
@@ -103,7 +126,7 @@ export default function AdminSecurity() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-active-sessions">12</div>
+            <div className="text-2xl font-bold" data-testid="text-active-sessions">{activeSessions}</div>
             <p className="text-xs text-muted-foreground">Across all tenants</p>
           </CardContent>
         </Card>
@@ -114,8 +137,8 @@ export default function AdminSecurity() {
             <Lock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-failed-logins">3</div>
-            <p className="text-xs text-muted-foreground">Within normal range</p>
+            <div className="text-2xl font-bold" data-testid="text-failed-logins">{failedLogins}</div>
+            <p className="text-xs text-muted-foreground">{failedLogins === 0 ? "No failed attempts" : "Within normal range"}</p>
           </CardContent>
         </Card>
 
@@ -125,7 +148,7 @@ export default function AdminSecurity() {
             <Ban className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-blocked-ips">0</div>
+            <div className="text-2xl font-bold" data-testid="text-blocked-ips">{blockedIps}</div>
             <p className="text-xs text-muted-foreground">Auto-blocked threats</p>
           </CardContent>
         </Card>
@@ -142,7 +165,7 @@ export default function AdminSecurity() {
         <CardContent>
           <div className="text-center py-8 text-muted-foreground">
             <Key className="w-12 h-12 mx-auto opacity-20 mb-2" />
-            <p data-testid="text-api-keys-message">All API keys are securely stored in the credential vault</p>
+            <p data-testid="text-api-keys-message">API keys are securely stored in the credential vault</p>
             <Button variant="outline" className="mt-4" data-testid="button-manage-keys">
               Manage Keys
             </Button>

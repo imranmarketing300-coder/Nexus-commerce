@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Building2, Users, MessageSquare, CreditCard, History, Settings, Plug } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiShopify } from "react-icons/si";
 import { Link } from "wouter";
@@ -26,23 +27,45 @@ export default function TenantDetail() {
   const [matchFounder, paramsFounder] = useRoute("/founder/tenants/:id");
   const tenantId = paramsAdmin?.id || paramsFounder?.id;
 
-  const { data: tenantsData } = useQuery({ queryKey: ["/api/admin/tenants"] });
+  const { data: tenantsData, isLoading: tenantsLoading } = useQuery({ queryKey: ["/api/admin/tenants"] });
   const tenants = Array.isArray(tenantsData) ? tenantsData : [];
   const tenant = tenants.find((t: any) => t.id === Number(tenantId));
 
-  // Initialize channels from tenant's allowedChannels
-  const tenantAllowedChannels = tenant?.allowedChannels || ["whatsapp", "facebook", "instagram", "shopify"];
-  const [channels, setChannels] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    CHANNELS.forEach(ch => {
-      initial[ch.id] = tenantAllowedChannels.includes(ch.id);
-    });
-    return initial;
+  const { data: tenantUsers } = useQuery<any[]>({
+    queryKey: ["/api/admin/tenants", tenantId, "users"],
+    enabled: !!tenantId,
   });
 
+  const { data: tenantLogs } = useQuery<any[]>({
+    queryKey: ["/api/admin/tenants", tenantId, "logs"],
+    enabled: !!tenantId,
+  });
+
+  const { data: tenantStats } = useQuery<{ conversations: number; users: number; aiTokens: number }>({
+    queryKey: ["/api/admin/tenants", tenantId, "stats"],
+    enabled: !!tenantId,
+  });
+
+  const tenantAllowedChannels = tenant?.allowedChannels || ["whatsapp", "facebook", "instagram", "shopify"];
+  const [channels, setChannels] = useState<Record<string, boolean>>({});
   const [aiLimits, setAiLimits] = useState({ tokens: 100000, messages: 5000 });
-  
+
+  useEffect(() => {
+    if (tenant) {
+      const initial: Record<string, boolean> = {};
+      CHANNELS.forEach(ch => {
+        initial[ch.id] = tenantAllowedChannels.includes(ch.id);
+      });
+      setChannels(initial);
+    }
+  }, [tenant]);
+
   const isWhatsappOnly = Object.entries(channels).filter(([, enabled]) => enabled).length === 1 && channels.whatsapp;
+
+  const users = Array.isArray(tenantUsers) ? tenantUsers : [];
+  const logs = Array.isArray(tenantLogs) ? tenantLogs : [];
+  const conversationCount = tenantStats?.conversations || 0;
+  const aiTokensUsed = tenantStats?.aiTokens || 0;
 
   const updateStatusMutation = useMutation({
     mutationFn: async (status: string) => {
@@ -69,21 +92,30 @@ export default function TenantDetail() {
     updateChannelsMutation.mutate(enabledChannels);
   };
 
-  if (!tenant) {
-    return <div className="p-8">Loading tenant...</div>;
+  if (tenantsLoading) {
+    return (
+      <div className="space-y-6" data-testid="loading-tenant-detail">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid gap-4 md:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
-  const mockUsers = [
-    { id: 1, name: "John Admin", email: "john@example.com", role: "TENANT_ADMIN", lastLogin: "2h ago" },
-    { id: 2, name: "Sarah Agent", email: "sarah@example.com", role: "AGENT", lastLogin: "1d ago" },
-    { id: 3, name: "Mike Manager", email: "mike@example.com", role: "BRAND_ADMIN", lastLogin: "3h ago" },
-  ];
-
-  const mockLogs = [
-    { id: 1, action: "user.login", actor: "John Admin", timestamp: "2026-01-13 10:30:00" },
-    { id: 2, action: "plan.upgraded", actor: "System", timestamp: "2026-01-12 14:15:00" },
-    { id: 3, action: "channel.enabled", actor: "John Admin", timestamp: "2026-01-11 09:45:00" },
-  ];
+  if (!tenant) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        <Building2 className="w-12 h-12 mx-auto opacity-20 mb-2" />
+        <p>Tenant not found</p>
+        <Link href="/founder/tenants">
+          <Button variant="outline" className="mt-4">Back to Tenants</Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6" data-testid="page-tenant-detail">
@@ -148,7 +180,7 @@ export default function TenantDetail() {
                 <MessageSquare className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-conversations-count">2,456</div>
+                <div className="text-2xl font-bold" data-testid="text-conversations-count">{conversationCount}</div>
                 <p className="text-xs text-muted-foreground">This month</p>
               </CardContent>
             </Card>
@@ -158,7 +190,7 @@ export default function TenantDetail() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-users-count">{mockUsers.length}</div>
+                <div className="text-2xl font-bold" data-testid="text-users-count">{users.length}</div>
                 <p className="text-xs text-muted-foreground">Active users</p>
               </CardContent>
             </Card>
@@ -168,7 +200,7 @@ export default function TenantDetail() {
                 <Settings className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-ai-tokens-used">45,230</div>
+                <div className="text-2xl font-bold" data-testid="text-ai-tokens-used">{aiTokensUsed.toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground" data-testid="text-ai-tokens-limit">/ {aiLimits.tokens.toLocaleString()} limit</p>
               </CardContent>
             </Card>
@@ -298,29 +330,36 @@ export default function TenantDetail() {
           <Card data-testid="card-users-list">
             <CardHeader>
               <CardTitle>Tenant Users</CardTitle>
-              <CardDescription>View-only list of users in this tenant</CardDescription>
+              <CardDescription>Users in this tenant organization</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Last Login</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mockUsers.map((user) => (
-                    <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
-                      <TableCell className="font-medium" data-testid={`text-user-name-${user.id}`}>{user.name}</TableCell>
-                      <TableCell data-testid={`text-user-email-${user.id}`}>{user.email}</TableCell>
-                      <TableCell><Badge variant="outline" data-testid={`badge-user-role-${user.id}`}>{user.role}</Badge></TableCell>
-                      <TableCell className="text-muted-foreground" data-testid={`text-user-last-login-${user.id}`}>{user.lastLogin}</TableCell>
+              {users.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Users className="w-12 h-12 mx-auto opacity-20 mb-2" />
+                  <p className="text-sm">No users found for this tenant</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Last Login</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {users.map((user: any) => (
+                      <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
+                        <TableCell className="font-medium" data-testid={`text-user-name-${user.id}`}>{user.username}</TableCell>
+                        <TableCell data-testid={`text-user-email-${user.id}`}>{user.email}</TableCell>
+                        <TableCell><Badge variant="outline" data-testid={`badge-user-role-${user.id}`}>{user.role}</Badge></TableCell>
+                        <TableCell className="text-muted-foreground" data-testid={`text-user-last-login-${user.id}`}>—</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -364,24 +403,32 @@ export default function TenantDetail() {
               <CardDescription>Recent actions for this tenant</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mockLogs.map((log) => (
-                    <TableRow key={log.id} data-testid={`row-log-${log.id}`}>
-                      <TableCell className="font-mono text-sm" data-testid={`text-log-action-${log.id}`}>{log.action}</TableCell>
-                      <TableCell data-testid={`text-log-actor-${log.id}`}>{log.actor}</TableCell>
-                      <TableCell className="text-muted-foreground" data-testid={`text-log-timestamp-${log.id}`}>{log.timestamp}</TableCell>
+              {logs.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <History className="w-12 h-12 mx-auto opacity-20 mb-2" />
+                  <p className="text-sm">No activity logs recorded</p>
+                  <p className="text-xs">Logs will appear as actions are performed</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Actor</TableHead>
+                      <TableHead>Timestamp</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {logs.map((log: any) => (
+                      <TableRow key={log.id} data-testid={`row-log-${log.id}`}>
+                        <TableCell className="font-mono text-sm" data-testid={`text-log-action-${log.id}`}>{log.action}</TableCell>
+                        <TableCell data-testid={`text-log-actor-${log.id}`}>{log.actor}</TableCell>
+                        <TableCell className="text-muted-foreground" data-testid={`text-log-timestamp-${log.id}`}>{log.timestamp}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

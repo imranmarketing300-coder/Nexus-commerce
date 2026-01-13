@@ -91,6 +91,14 @@ export interface IStorage {
   getCsatDistribution(tenantId: number): Promise<{ rating: number; count: number }[]>;
   getOrders(tenantId: number): Promise<Order[]>;
   createOrder(order: typeof orders.$inferInsert): Promise<Order>;
+
+  // Platform-wide admin stats
+  getPlatformStats(): Promise<{ totalConversations: number; totalMessages: number; aiHandledCount: number }>;
+  getSecurityStats(): Promise<{ activeSessions: number; failedLogins: number; blockedIps: number }>;
+  getAuditLogs(): Promise<AuditLog[]>;
+  getUsersByTenant(tenantId: number): Promise<User[]>;
+  getTenantActivityLogs(tenantId: number): Promise<AuditLog[]>;
+  getTenantStats(tenantId: number): Promise<{ conversations: number; users: number; aiTokens: number }>;
   
   sessionStore: session.Store;
 }
@@ -544,6 +552,55 @@ export class DatabaseStorage implements IStorage {
   async createOrder(order: typeof orders.$inferInsert): Promise<Order> {
     const [newOrder] = await db.insert(orders).values(order).returning();
     return newOrder;
+  }
+
+  async getPlatformStats() {
+    const allConversations = await db.select().from(conversations);
+    const allMessages = await db.select().from(messages);
+    
+    const aiHandledCount = allMessages.filter(m => m.senderType === "bot").length;
+    
+    return {
+      totalConversations: allConversations.length,
+      totalMessages: allMessages.length,
+      aiHandledCount,
+    };
+  }
+
+  async getSecurityStats() {
+    return {
+      activeSessions: 0,
+      failedLogins: 0,
+      blockedIps: 0,
+    };
+  }
+
+  async getAuditLogs(): Promise<AuditLog[]> {
+    return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(100);
+  }
+
+  async getUsersByTenant(tenantId: number): Promise<User[]> {
+    return db.select().from(users).where(eq(users.tenantId, tenantId));
+  }
+
+  async getTenantActivityLogs(tenantId: number): Promise<AuditLog[]> {
+    const tenantUsers = await db.select().from(users).where(eq(users.tenantId, tenantId));
+    const userIds = tenantUsers.map(u => u.id);
+    if (userIds.length === 0) return [];
+    
+    const allLogs = await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(100);
+    return allLogs.filter(log => log.userId && userIds.includes(log.userId)).slice(0, 50);
+  }
+
+  async getTenantStats(tenantId: number) {
+    const tenantConversations = await db.select().from(conversations).where(eq(conversations.tenantId, tenantId));
+    const tenantUsers = await db.select().from(users).where(eq(users.tenantId, tenantId));
+    
+    return {
+      conversations: tenantConversations.length,
+      users: tenantUsers.length,
+      aiTokens: 0,
+    };
   }
 }
 

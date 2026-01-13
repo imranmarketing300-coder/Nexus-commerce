@@ -33,9 +33,9 @@ export default function FounderAIControl() {
 
   const tenantUsage = tenants.map((t: any) => ({
     ...t,
-    tokensUsed: Math.floor(Math.random() * (planLimits[t.plan as keyof typeof planLimits]?.tokens || 10000)),
-    messagesUsed: Math.floor(Math.random() * (planLimits[t.plan as keyof typeof planLimits]?.messages || 100)),
-  })) || [];
+    tokensUsed: 0,
+    messagesUsed: 0,
+  }));
 
   return (
     <div className="space-y-6" data-testid="page-ai-control">

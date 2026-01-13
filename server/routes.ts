@@ -822,5 +822,44 @@ export async function registerRoutes(
     res.json(orders);
   });
 
+  // Platform-wide stats for founder dashboard
+  app.get("/api/admin/platform-stats", requireSuperAdmin, async (req, res) => {
+    const stats = await storage.getPlatformStats();
+    res.json(stats);
+  });
+
+  // Security stats for admin security page
+  app.get("/api/admin/security-stats", requireSuperAdmin, async (req, res) => {
+    const stats = await storage.getSecurityStats();
+    res.json(stats);
+  });
+
+  // Audit logs for admin audit page
+  app.get("/api/admin/audit-logs", requireSuperAdmin, async (req, res) => {
+    const logs = await storage.getAuditLogs();
+    res.json(logs);
+  });
+
+  // Tenant-specific users
+  app.get("/api/admin/tenants/:id/users", requireSuperAdmin, async (req, res) => {
+    const tenantId = parseInt(req.params.id);
+    const users = await storage.getUsersByTenant(tenantId);
+    res.json(users);
+  });
+
+  // Tenant-specific activity logs
+  app.get("/api/admin/tenants/:id/logs", requireSuperAdmin, async (req, res) => {
+    const tenantId = parseInt(req.params.id);
+    const logs = await storage.getTenantActivityLogs(tenantId);
+    res.json(logs);
+  });
+
+  // Tenant-specific stats
+  app.get("/api/admin/tenants/:id/stats", requireSuperAdmin, async (req, res) => {
+    const tenantId = parseInt(req.params.id);
+    const stats = await storage.getTenantStats(tenantId);
+    res.json(stats);
+  });
+
   return httpServer;
 }

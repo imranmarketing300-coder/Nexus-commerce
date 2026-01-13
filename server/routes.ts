@@ -77,8 +77,8 @@ export async function registerRoutes(
   });
 
   // === SEED DATA ===
-  const existingUser = await storage.getUserByUsername("founder");
-  if (!existingUser) {
+  const existingFounder = await storage.getUserByUsername("founder");
+  if (!existingFounder) {
     const hashedPassword = await hashPassword("founder123");
     const tenant = await storage.createTenant({ name: "Primary Tenant", slug: "primary", plan: "enterprise", status: "active" });
     await storage.createUser({ 
@@ -88,7 +88,32 @@ export async function registerRoutes(
       role: ROLES.FOUNDER_SUPER_ADMIN,
       tenantId: tenant.id
     });
-    console.log("Seeded founder user");
+    // Also create a tenant admin user for testing the tenant dashboard
+    await storage.createUser({ 
+      username: "admin", 
+      password: hashedPassword, 
+      email: "admin@primary.com", 
+      role: ROLES.TENANT_ADMIN,
+      tenantId: tenant.id
+    });
+    console.log("Seeded founder and tenant admin users");
+  }
+  
+  // Ensure tenant admin exists for testing
+  const existingAdmin = await storage.getUserByUsername("admin");
+  if (!existingAdmin && existingFounder) {
+    const hashedPassword = await hashPassword("founder123");
+    const tenants = await storage.getTenants();
+    if (tenants.length > 0) {
+      await storage.createUser({ 
+        username: "admin", 
+        password: hashedPassword, 
+        email: "admin@primary.com", 
+        role: ROLES.TENANT_ADMIN,
+        tenantId: tenants[0].id
+      });
+      console.log("Seeded tenant admin user");
+    }
   }
 
   // === API ROUTES ===

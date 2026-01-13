@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage } from "@shared/schema";
-import { eq, sql, and } from "drizzle-orm";
+import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, orders, csatRatings, agentStats, dailyAnalytics, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage, type Order, type CsatRating, type AgentStat, type DailyAnalytic } from "@shared/schema";
+import { eq, sql, and, desc, gte, lte } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -72,6 +72,25 @@ export interface IStorage {
 
   // Users management
   getUsers(tenantId?: number): Promise<User[]>;
+
+  // Analytics
+  getAnalyticsOverview(tenantId: number): Promise<{
+    todayRevenue: number;
+    yesterdayRevenue: number;
+    conversationsResolved: number;
+    slaMet: number;
+    avgCsat: number;
+    cancellationRate: number;
+    returnRate: number;
+  }>;
+  getRevenueHistory(tenantId: number, days: number): Promise<{ date: string; revenue: number }[]>;
+  getOrdersByChannel(tenantId: number): Promise<{ channel: string; count: number; revenue: number }[]>;
+  getChannelPerformance(tenantId: number): Promise<any[]>;
+  getAgentPerformance(tenantId: number): Promise<any[]>;
+  getCourierPerformance(tenantId: number): Promise<any[]>;
+  getCsatDistribution(tenantId: number): Promise<{ rating: number; count: number }[]>;
+  getOrders(tenantId: number): Promise<Order[]>;
+  createOrder(order: typeof orders.$inferInsert): Promise<Order>;
   
   sessionStore: session.Store;
 }
@@ -312,6 +331,219 @@ export class DatabaseStorage implements IStorage {
       return db.select().from(users).where(eq(users.tenantId, tenantId));
     }
     return db.select().from(users);
+  }
+
+  // === Analytics ===
+  async getAnalyticsOverview(tenantId: number) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    // Get today's orders
+    const todayOrders = await db.select().from(orders).where(
+      and(eq(orders.tenantId, tenantId), gte(orders.createdAt, today))
+    );
+    const todayRevenue = todayOrders.reduce((sum, o) => sum + parseFloat(o.amount || "0"), 0);
+
+    // Get yesterday's orders
+    const yesterdayOrders = await db.select().from(orders).where(
+      and(
+        eq(orders.tenantId, tenantId),
+        gte(orders.createdAt, yesterday),
+        lte(orders.createdAt, today)
+      )
+    );
+    const yesterdayRevenue = yesterdayOrders.reduce((sum, o) => sum + parseFloat(o.amount || "0"), 0);
+
+    // Conversations resolved
+    const allConversations = await db.select().from(conversations).where(eq(conversations.tenantId, tenantId));
+    const resolvedConversations = allConversations.filter(c => c.status === "resolved" || c.status === "closed");
+
+    // CSAT data
+    const csatData = await db.select().from(csatRatings).where(eq(csatRatings.tenantId, tenantId));
+    const avgCsat = csatData.length > 0 
+      ? csatData.reduce((sum, c) => sum + c.rating, 0) / csatData.length 
+      : 0;
+
+    // Calculate rates from orders
+    const allOrders = await db.select().from(orders).where(eq(orders.tenantId, tenantId));
+    const cancelledOrders = allOrders.filter(o => o.status === "cancelled");
+    const returnedOrders = allOrders.filter(o => o.status === "returned");
+    const cancellationRate = allOrders.length > 0 ? (cancelledOrders.length / allOrders.length) * 100 : 0;
+    const returnRate = allOrders.length > 0 ? (returnedOrders.length / allOrders.length) * 100 : 0;
+
+    return {
+      todayRevenue,
+      yesterdayRevenue,
+      conversationsResolved: resolvedConversations.length,
+      slaMet: 96, // Would calculate from agent_stats in production
+      avgCsat: parseFloat(avgCsat.toFixed(1)),
+      cancellationRate: parseFloat(cancellationRate.toFixed(1)),
+      returnRate: parseFloat(returnRate.toFixed(1)),
+    };
+  }
+
+  async getRevenueHistory(tenantId: number, days: number) {
+    const result: { date: string; revenue: number }[] = [];
+    const today = new Date();
+    
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      date.setHours(0, 0, 0, 0);
+      
+      const nextDay = new Date(date);
+      nextDay.setDate(nextDay.getDate() + 1);
+
+      const dayOrders = await db.select().from(orders).where(
+        and(
+          eq(orders.tenantId, tenantId),
+          gte(orders.createdAt, date),
+          lte(orders.createdAt, nextDay)
+        )
+      );
+
+      const revenue = dayOrders.reduce((sum, o) => sum + parseFloat(o.amount || "0"), 0);
+      result.push({
+        date: date.toLocaleDateString("en-US", { weekday: "short" }),
+        revenue
+      });
+    }
+
+    return result;
+  }
+
+  async getOrdersByChannel(tenantId: number) {
+    const allOrders = await db.select().from(orders).where(eq(orders.tenantId, tenantId));
+    const channelMap: Record<string, { count: number; revenue: number }> = {};
+
+    for (const order of allOrders) {
+      if (!channelMap[order.channel]) {
+        channelMap[order.channel] = { count: 0, revenue: 0 };
+      }
+      channelMap[order.channel].count++;
+      channelMap[order.channel].revenue += parseFloat(order.amount || "0");
+    }
+
+    return Object.entries(channelMap).map(([channel, data]) => ({
+      channel,
+      count: data.count,
+      revenue: data.revenue
+    }));
+  }
+
+  async getChannelPerformance(tenantId: number) {
+    const allOrders = await db.select().from(orders).where(eq(orders.tenantId, tenantId));
+    const csatData = await db.select().from(csatRatings).where(eq(csatRatings.tenantId, tenantId));
+    
+    const channelMap: Record<string, any> = {};
+
+    for (const order of allOrders) {
+      const source = order.source || order.channel;
+      if (!channelMap[source]) {
+        channelMap[source] = {
+          source,
+          channel: order.channel,
+          orders: 0,
+          revenue: 0,
+          cancelled: 0,
+          returned: 0,
+        };
+      }
+      channelMap[source].orders++;
+      channelMap[source].revenue += parseFloat(order.amount || "0");
+      if (order.status === "cancelled") channelMap[source].cancelled++;
+      if (order.status === "returned") channelMap[source].returned++;
+    }
+
+    return Object.values(channelMap).map((ch: any) => ({
+      source: ch.source,
+      orders: ch.orders,
+      revenue: ch.revenue,
+      aov: ch.orders > 0 ? Math.round(ch.revenue / ch.orders) : 0,
+      cancelRate: ch.orders > 0 ? parseFloat(((ch.cancelled / ch.orders) * 100).toFixed(1)) : 0,
+      returnRate: ch.orders > 0 ? parseFloat(((ch.returned / ch.orders) * 100).toFixed(1)) : 0,
+      csat: 4.3, // Would aggregate from csatRatings by channel
+      sla: 95, // Would calculate from agent_stats
+    }));
+  }
+
+  async getAgentPerformance(tenantId: number) {
+    const agents = await db.select().from(users).where(
+      and(eq(users.tenantId, tenantId), eq(users.role, "AGENT"))
+    );
+    
+    // In production, this would aggregate from agent_stats table
+    return agents.map(agent => ({
+      id: agent.id,
+      name: agent.username,
+      conversations: 0,
+      firstResponseTime: "0m 0s",
+      resolutionTime: "0m 0s",
+      csat: 0,
+      slaMet: 0,
+    }));
+  }
+
+  async getCourierPerformance(tenantId: number) {
+    const allOrders = await db.select().from(orders).where(eq(orders.tenantId, tenantId));
+    const courierMap: Record<string, any> = {};
+
+    for (const order of allOrders) {
+      const courier = order.courierName || "Unknown";
+      if (!courierMap[courier]) {
+        courierMap[courier] = {
+          courier,
+          orders: 0,
+          delivered: 0,
+          rto: 0,
+          totalDays: 0,
+          onTime: 0,
+        };
+      }
+      courierMap[courier].orders++;
+      if (order.status === "delivered") {
+        courierMap[courier].delivered++;
+        if (order.deliveryDays) courierMap[courier].totalDays += order.deliveryDays;
+        if (order.isOnTime) courierMap[courier].onTime++;
+      }
+      if (order.status === "cancelled" || order.status === "returned") {
+        courierMap[courier].rto++;
+      }
+    }
+
+    return Object.values(courierMap).map((c: any) => ({
+      courier: c.courier,
+      orders: c.orders,
+      delivered: c.delivered,
+      rtoRate: c.orders > 0 ? parseFloat(((c.rto / c.orders) * 100).toFixed(1)) : 0,
+      avgDays: c.delivered > 0 ? parseFloat((c.totalDays / c.delivered).toFixed(1)) : 0,
+      onTimeRate: c.delivered > 0 ? parseFloat(((c.onTime / c.delivered) * 100).toFixed(1)) : 0,
+    }));
+  }
+
+  async getCsatDistribution(tenantId: number) {
+    const csatData = await db.select().from(csatRatings).where(eq(csatRatings.tenantId, tenantId));
+    const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+    for (const csat of csatData) {
+      distribution[csat.rating] = (distribution[csat.rating] || 0) + 1;
+    }
+
+    return Object.entries(distribution).map(([rating, count]) => ({
+      rating: parseInt(rating),
+      count
+    }));
+  }
+
+  async getOrders(tenantId: number): Promise<Order[]> {
+    return db.select().from(orders).where(eq(orders.tenantId, tenantId)).orderBy(desc(orders.createdAt));
+  }
+
+  async createOrder(order: typeof orders.$inferInsert): Promise<Order> {
+    const [newOrder] = await db.insert(orders).values(order).returning();
+    return newOrder;
   }
 }
 

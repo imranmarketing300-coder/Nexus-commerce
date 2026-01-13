@@ -217,6 +217,68 @@ export const whatsappUsage = pgTable("whatsapp_usage", {
   utilityMessages: integer("utility_messages").default(0),
 });
 
+// === ORDERS (for analytics) ===
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
+  externalOrderId: text("external_order_id"), // Shopify order ID
+  customerName: text("customer_name").notNull(),
+  customerEmail: text("customer_email"),
+  customerPhone: text("customer_phone"),
+  channel: text("channel").notNull(), // 'whatsapp', 'instagram', 'paid_meta', 'google', etc.
+  source: text("source"), // 'paid_meta_retarg', 'organic_ig_dm', etc.
+  status: text("status").default("pending").notNull(), // 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned'
+  paymentStatus: text("payment_status").default("pending").notNull(), // 'pending', 'paid', 'refunded'
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").default("USD"),
+  courierName: text("courier_name"), // 'PostEx', 'Leopards', 'Trax', etc.
+  deliveryDays: integer("delivery_days"),
+  isOnTime: boolean("is_on_time"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// === CSAT RATINGS ===
+export const csatRatings = pgTable("csat_ratings", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  conversationId: integer("conversation_id").references(() => conversations.id),
+  agentId: integer("agent_id").references(() => users.id),
+  rating: integer("rating").notNull(), // 1-5
+  feedback: text("feedback"),
+  channel: text("channel"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// === AGENT PERFORMANCE STATS ===
+export const agentStats = pgTable("agent_stats", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  agentId: integer("agent_id").references(() => users.id).notNull(),
+  date: timestamp("date").notNull(),
+  conversationsHandled: integer("conversations_handled").default(0),
+  firstResponseTimeSeconds: integer("first_response_time_seconds").default(0),
+  resolutionTimeSeconds: integer("resolution_time_seconds").default(0),
+  slaMet: integer("sla_met").default(0), // count of SLA met conversations
+  slaTotal: integer("sla_total").default(0), // total conversations for SLA
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// === DAILY ANALYTICS AGGREGATES ===
+export const dailyAnalytics = pgTable("daily_analytics", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  date: timestamp("date").notNull(),
+  totalRevenue: numeric("total_revenue", { precision: 12, scale: 2 }).default("0"),
+  totalOrders: integer("total_orders").default(0),
+  conversationsResolved: integer("conversations_resolved").default(0),
+  avgCsat: numeric("avg_csat", { precision: 3, scale: 2 }),
+  cancellationRate: numeric("cancellation_rate", { precision: 5, scale: 2 }),
+  returnRate: numeric("return_rate", { precision: 5, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 export const usersRelations = relations(users, ({ one, many }) => ({
   tenant: one(tenants, { fields: [users.tenantId], references: [tenants.id] }),
@@ -255,6 +317,10 @@ export const insertCampaignSegmentSchema = createInsertSchema(campaignSegments).
 export const insertWhatsappCampaignSchema = createInsertSchema(whatsappCampaigns).omit({ id: true, createdAt: true, completedAt: true });
 export const insertSubscriberOptInSchema = createInsertSchema(subscriberOptIns).omit({ id: true, createdAt: true });
 export const insertWhatsappUsageSchema = createInsertSchema(whatsappUsage).omit({ id: true });
+export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCsatRatingSchema = createInsertSchema(csatRatings).omit({ id: true, createdAt: true });
+export const insertAgentStatsSchema = createInsertSchema(agentStats).omit({ id: true, createdAt: true });
+export const insertDailyAnalyticsSchema = createInsertSchema(dailyAnalytics).omit({ id: true, createdAt: true });
 
 // === TYPES ===
 export type User = typeof users.$inferSelect;
@@ -271,3 +337,7 @@ export type CampaignSegment = typeof campaignSegments.$inferSelect;
 export type WhatsappCampaign = typeof whatsappCampaigns.$inferSelect;
 export type SubscriberOptIn = typeof subscriberOptIns.$inferSelect;
 export type WhatsappUsage = typeof whatsappUsage.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type CsatRating = typeof csatRatings.$inferSelect;
+export type AgentStat = typeof agentStats.$inferSelect;
+export type DailyAnalytic = typeof dailyAnalytics.$inferSelect;

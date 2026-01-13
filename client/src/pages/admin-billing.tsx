@@ -32,18 +32,23 @@ export default function AdminBilling() {
   });
 
   const createInvoiceMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: typeof newInvoice) => {
       return apiRequest("POST", "/api/admin/billing/invoices", {
-        ...data,
         tenantId: Number(data.tenantId),
         amount: data.amount,
         dueDate: new Date(data.dueDate).toISOString(),
+        billingCycle: data.billingCycle,
+        status: "draft",
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/billing/invoices"] });
       setIsCreateOpen(false);
+      setNewInvoice({ tenantId: "", amount: "", dueDate: format(new Date(), "yyyy-MM-dd"), billingCycle: "monthly" });
       toast({ title: "Success", description: "Invoice created successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -146,6 +151,21 @@ export default function AdminBilling() {
                   onChange={(e) => setNewInvoice(prev => ({ ...prev, dueDate: e.target.value }))}
                   data-testid="input-invoice-due-date"
                 />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Billing Cycle</label>
+                <Select 
+                  value={newInvoice.billingCycle} 
+                  onValueChange={(v) => setNewInvoice(prev => ({ ...prev, billingCycle: v }))}
+                >
+                  <SelectTrigger data-testid="select-billing-cycle">
+                    <SelectValue placeholder="Select cycle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="yearly">Yearly</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <Button 
                 className="w-full" 

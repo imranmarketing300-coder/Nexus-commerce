@@ -444,6 +444,88 @@ export async function registerRoutes(
     });
   });
 
+  // === FACEBOOK MESSENGER ===
+  app.get("/api/facebook/messenger/conversations", requireAuth, requireChannel("facebook"), async (req, res) => {
+    res.json([
+      {
+        id: "fb_conv_001",
+        userName: "Emily Rodriguez",
+        lastMessage: "Thanks for the quick response! When will my order arrive?",
+        lastMessageTime: "2m ago",
+        unreadCount: 2,
+        isOnline: true,
+      },
+      {
+        id: "fb_conv_002",
+        userName: "James Wilson",
+        lastMessage: "Do you have the headphones in black?",
+        lastMessageTime: "15m ago",
+        unreadCount: 0,
+        isOnline: false,
+      },
+      {
+        id: "fb_conv_003",
+        userName: "Sarah Chen",
+        lastMessage: "The product quality is amazing!",
+        lastMessageTime: "1h ago",
+        unreadCount: 0,
+        isOnline: true,
+      },
+    ]);
+  });
+
+  app.get("/api/facebook/messenger/messages/:id", requireAuth, requireChannel("facebook"), async (req, res) => {
+    res.json([
+      { id: "msg_1", content: "Hi! I ordered a Smart Watch Pro last week.", senderType: "user", timestamp: "10:30 AM" },
+      { id: "msg_2", content: "Hello! Thanks for reaching out. Let me check your order status.", senderType: "page", timestamp: "10:32 AM" },
+      { id: "msg_3", content: "Your order #1847 is currently being processed and should ship within 24 hours.", senderType: "page", timestamp: "10:33 AM" },
+      { id: "msg_4", content: "Thanks for the quick response! When will my order arrive?", senderType: "user", timestamp: "10:35 AM" },
+    ]);
+  });
+
+  // === INSTAGRAM DM ===
+  app.get("/api/instagram/dm/conversations", requireAuth, requireChannel("instagram"), async (req, res) => {
+    res.json([
+      {
+        id: "ig_dm_001",
+        userName: "Alex Thompson",
+        userHandle: "alexthompson",
+        lastMessage: "Love your new collection!",
+        lastMessageTime: "5m ago",
+        unreadCount: 1,
+        isVerified: false,
+      },
+      {
+        id: "ig_dm_002",
+        userName: "Tech Influencer",
+        userHandle: "techinfluencer",
+        lastMessage: "Interested in a collaboration?",
+        lastMessageTime: "30m ago",
+        unreadCount: 0,
+        isVerified: true,
+      },
+      {
+        id: "ig_dm_003",
+        userName: "Maria Santos",
+        userHandle: "mariasantos",
+        lastMessage: "Where can I buy the wireless earbuds?",
+        lastMessageTime: "2h ago",
+        unreadCount: 0,
+        isVerified: false,
+      },
+    ]);
+  });
+
+  app.get("/api/instagram/dm/messages/:id", requireAuth, requireChannel("instagram"), async (req, res) => {
+    res.json([
+      { id: "dm_1", content: "Hey! Saw your latest post about the Smart Watch.", senderType: "user", timestamp: "2:15 PM", isLiked: false },
+      { id: "dm_2", content: "Thanks for reaching out! What would you like to know?", senderType: "business", timestamp: "2:18 PM", isLiked: true },
+      { id: "dm_3", content: "Is it waterproof? I want to use it for swimming.", senderType: "user", timestamp: "2:20 PM", isLiked: false },
+      { id: "dm_4", content: "Yes! It has IP68 water resistance, perfect for swimming up to 50m depth.", senderType: "business", timestamp: "2:22 PM", isLiked: false },
+      { id: "dm_5", content: "Love your new collection!", senderType: "user", timestamp: "2:25 PM", isLiked: false },
+    ]);
+  });
+
   // Conversations
   app.get(api.conversations.list.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json([]);

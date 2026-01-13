@@ -21,7 +21,9 @@ import WhatsappTemplates from "@/pages/whatsapp-templates";
 import WhatsappCampaigns from "@/pages/whatsapp-campaigns";
 import ShopifyOrders from "@/pages/shopify-orders";
 import FacebookCommunity from "@/pages/facebook-community";
+import FacebookInbox from "@/pages/facebook-inbox";
 import InstagramCommunity from "@/pages/instagram-community";
+import InstagramInbox from "@/pages/instagram-inbox";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -91,11 +93,27 @@ function Router() {
         </ProtectRoute>
       </Route>
 
+      <Route path="/facebook/inbox">
+        <ProtectRoute>
+          <LayoutShell>
+            <FacebookInbox />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
       {/* Instagram Routes (Tenant) */}
       <Route path="/instagram/community">
         <ProtectRoute>
           <LayoutShell>
             <InstagramCommunity />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/instagram/inbox">
+        <ProtectRoute>
+          <LayoutShell>
+            <InstagramInbox />
           </LayoutShell>
         </ProtectRoute>
       </Route>

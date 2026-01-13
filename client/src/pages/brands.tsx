@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { useBrands, useCreateBrand } from "@/hooks/use-brands";
+import { useBrands, useCreateBrand, useDeleteBrand } from "@/hooks/use-brands";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Store, ExternalLink } from "lucide-react";
+import { Plus, Store, ExternalLink, Trash2 } from "lucide-react";
+import { SiShopify } from "react-icons/si";
 
 export default function Brands() {
   const { data: brands, isLoading } = useBrands();
   const { mutate: createBrand, isPending } = useCreateBrand();
+  const { mutate: deleteBrand, isPending: isDeleting } = useDeleteBrand();
   const [open, setOpen] = useState(false);
   const [newBrand, setNewBrand] = useState({ name: "", shopifyDomain: "" });
 
@@ -21,16 +24,20 @@ export default function Brands() {
     });
   };
 
+  const handleDelete = (brandId: number) => {
+    deleteBrand(brandId);
+  };
+
   return (
     <div className="space-y-8 animate-enter">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl font-bold font-display tracking-tight text-foreground">Brands</h1>
-          <p className="text-muted-foreground mt-1">Manage your e-commerce storefronts.</p>
+          <p className="text-muted-foreground mt-1">Manage your e-commerce storefronts and Shopify connections.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25">
+            <Button className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25" data-testid="button-add-brand">
               <Plus className="w-4 h-4 mr-2" />
               Add Brand
             </Button>
@@ -38,6 +45,7 @@ export default function Brands() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Connect New Brand</DialogTitle>
+              <DialogDescription>Add a new storefront and connect it to Shopify.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
@@ -46,17 +54,23 @@ export default function Brands() {
                   value={newBrand.name}
                   onChange={(e) => setNewBrand({ ...newBrand, name: e.target.value })}
                   placeholder="My Store"
+                  data-testid="input-brand-name"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Shopify Domain</label>
-                <Input
-                  value={newBrand.shopifyDomain}
-                  onChange={(e) => setNewBrand({ ...newBrand, shopifyDomain: e.target.value })}
-                  placeholder="store.myshopify.com"
-                />
+                <label className="text-sm font-medium">Shopify Store URL</label>
+                <div className="flex items-center gap-2">
+                  <SiShopify className="w-5 h-5 text-green-600" />
+                  <Input
+                    value={newBrand.shopifyDomain}
+                    onChange={(e) => setNewBrand({ ...newBrand, shopifyDomain: e.target.value })}
+                    placeholder="https://your-store.myshopify.com"
+                    data-testid="input-shopify-domain"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">Enter your Shopify admin URL to enable order sync and customer data.</p>
               </div>
-              <Button onClick={handleCreate} disabled={isPending} className="w-full">
+              <Button onClick={handleCreate} disabled={isPending || !newBrand.name} className="w-full" data-testid="button-connect-brand">
                 {isPending ? "Connecting..." : "Connect Brand"}
               </Button>
             </div>
@@ -67,19 +81,77 @@ export default function Brands() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {isLoading && <p>Loading brands...</p>}
         {brands?.map((brand) => (
-          <Card key={brand.id} className="group hover:border-primary/50 transition-colors duration-300">
+          <Card key={brand.id} className="group hover:border-primary/50 transition-colors duration-300" data-testid={`card-brand-${brand.id}`}>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="p-2 bg-primary/10 rounded-lg text-primary">
                   <Store className="w-6 h-6" />
                 </div>
-                <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ExternalLink className="w-4 h-4" />
-                </Button>
+                <div className="flex items-center gap-1">
+                  {brand.shopifyDomain && (
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => window.open(brand.shopifyDomain || '', '_blank')}
+                      data-testid={`button-open-shopify-${brand.id}`}
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  )}
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
+                        data-testid={`button-delete-brand-${brand.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Brand</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete "{brand.name}"? This action cannot be undone and will disconnect all associated integrations.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction 
+                          onClick={() => handleDelete(brand.id)} 
+                          disabled={isDeleting}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          data-testid={`button-confirm-delete-${brand.id}`}
+                        >
+                          {isDeleting ? "Deleting..." : "Delete"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
               </div>
               <CardTitle className="mt-4">{brand.name}</CardTitle>
-              <CardDescription>{brand.shopifyDomain || "No domain connected"}</CardDescription>
+              <CardDescription className="flex items-center gap-2">
+                {brand.shopifyDomain ? (
+                  <>
+                    <SiShopify className="w-4 h-4 text-green-600" />
+                    <span className="truncate">{brand.shopifyDomain}</span>
+                  </>
+                ) : (
+                  <span className="text-amber-600">No Shopify connected</span>
+                )}
+              </CardDescription>
             </CardHeader>
+            <CardContent>
+              {brand.shopifyDomain && (
+                <div className="flex items-center gap-2 text-xs text-green-600 bg-green-50 dark:bg-green-900/20 px-3 py-2 rounded-lg">
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                  Shopify Connected
+                </div>
+              )}
+            </CardContent>
             <CardFooter className="text-xs text-muted-foreground border-t pt-4">
               Added {brand.createdAt && new Date(brand.createdAt).toLocaleDateString()}
             </CardFooter>

@@ -157,6 +157,96 @@ export const api = {
         201: z.custom<typeof brands.$inferSelect>(),
       },
     },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/brands/:id',
+      responses: {
+        200: z.object({ success: z.boolean() }),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  shopify: {
+    orders: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/shopify/orders',
+        responses: {
+          200: z.array(z.object({
+            id: z.string(),
+            orderNumber: z.string(),
+            customerName: z.string(),
+            customerEmail: z.string(),
+            totalPrice: z.string(),
+            currency: z.string(),
+            status: z.enum(['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'refunded']),
+            items: z.array(z.object({
+              name: z.string(),
+              quantity: z.number(),
+              price: z.string(),
+            })),
+            createdAt: z.string(),
+          })),
+        },
+      },
+    },
+  },
+  facebook: {
+    community: {
+      method: 'GET' as const,
+      path: '/api/facebook/community',
+      responses: {
+        200: z.object({
+          pageInfo: z.object({
+            name: z.string(),
+            followers: z.number(),
+            likes: z.number(),
+          }),
+          recentPosts: z.array(z.object({
+            id: z.string(),
+            message: z.string(),
+            likes: z.number(),
+            comments: z.number(),
+            shares: z.number(),
+            createdAt: z.string(),
+          })),
+          insights: z.object({
+            reach: z.number(),
+            engagement: z.number(),
+            impressions: z.number(),
+          }),
+        }),
+      },
+    },
+  },
+  instagram: {
+    community: {
+      method: 'GET' as const,
+      path: '/api/instagram/community',
+      responses: {
+        200: z.object({
+          profileInfo: z.object({
+            username: z.string(),
+            followers: z.number(),
+            following: z.number(),
+            posts: z.number(),
+          }),
+          recentPosts: z.array(z.object({
+            id: z.string(),
+            caption: z.string(),
+            likes: z.number(),
+            comments: z.number(),
+            mediaType: z.enum(['image', 'video', 'carousel']),
+            createdAt: z.string(),
+          })),
+          insights: z.object({
+            reach: z.number(),
+            impressions: z.number(),
+            profileViews: z.number(),
+          }),
+        }),
+      },
+    },
   },
   conversations: {
     list: {

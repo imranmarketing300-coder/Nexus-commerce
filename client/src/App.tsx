@@ -19,6 +19,9 @@ import TenantDetail from "@/pages/tenant-detail";
 import Brands from "@/pages/brands";
 import WhatsappTemplates from "@/pages/whatsapp-templates";
 import WhatsappCampaigns from "@/pages/whatsapp-campaigns";
+import ShopifyOrders from "@/pages/shopify-orders";
+import FacebookCommunity from "@/pages/facebook-community";
+import InstagramCommunity from "@/pages/instagram-community";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -66,6 +69,33 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <WhatsappCampaigns />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Shopify Routes (Tenant) */}
+      <Route path="/shopify/orders">
+        <ProtectRoute>
+          <LayoutShell>
+            <ShopifyOrders />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Facebook Routes (Tenant) */}
+      <Route path="/facebook/community">
+        <ProtectRoute>
+          <LayoutShell>
+            <FacebookCommunity />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Instagram Routes (Tenant) */}
+      <Route path="/instagram/community">
+        <ProtectRoute>
+          <LayoutShell>
+            <InstagramCommunity />
           </LayoutShell>
         </ProtectRoute>
       </Route>

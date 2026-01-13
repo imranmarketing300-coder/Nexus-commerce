@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertBrand } from "@shared/routes";
+import { api } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
+
+type InsertBrand = { name: string; shopifyDomain?: string };
 
 export function useBrands() {
   return useQuery({
@@ -36,6 +38,29 @@ export function useCreateBrand() {
     },
     onError: () => {
       toast({ title: "Error", description: "Could not create brand", variant: "destructive" });
+    },
+  });
+}
+
+export function useDeleteBrand() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (brandId: number) => {
+      const res = await fetch(`/api/brands/${brandId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to delete brand");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.brands.list.path] });
+      toast({ title: "Success", description: "Brand removed successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Could not delete brand", variant: "destructive" });
     },
   });
 }

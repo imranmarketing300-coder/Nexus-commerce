@@ -20,6 +20,7 @@ export interface IStorage {
   updateTenantStatus(id: number, status: string): Promise<Tenant>;
   getBrands(tenantId?: number): Promise<Brand[]>;
   createBrand(brand: typeof brands.$inferInsert): Promise<Brand>;
+  deleteBrand(id: number, tenantId: number): Promise<boolean>;
 
   // Integrations
   getIntegrations(tenantId?: number): Promise<Integration[]>;
@@ -129,6 +130,13 @@ export class DatabaseStorage implements IStorage {
   async createBrand(brand: typeof brands.$inferInsert): Promise<Brand> {
     const [newBrand] = await db.insert(brands).values(brand).returning();
     return newBrand;
+  }
+
+  async deleteBrand(id: number, tenantId: number): Promise<boolean> {
+    const result = await db.delete(brands)
+      .where(and(eq(brands.id, id), eq(brands.tenantId, tenantId)))
+      .returning();
+    return result.length > 0;
   }
 
   async getIntegrations(tenantId?: number): Promise<Integration[]> {

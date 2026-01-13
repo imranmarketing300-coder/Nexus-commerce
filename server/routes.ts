@@ -266,6 +266,174 @@ export async function registerRoutes(
     res.status(201).json(brand);
   });
 
+  app.delete(api.brands.delete.path, requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Unauthorized" });
+    const deleted = await storage.deleteBrand(Number(req.params.id), req.user.tenantId);
+    if (!deleted) return res.status(404).json({ message: "Brand not found" });
+    res.json({ success: true });
+  });
+
+  // === SHOPIFY ORDERS (Mock realistic data) ===
+  app.get(api.shopify.orders.list.path, requireAuth, requireChannel("shopify"), async (req, res) => {
+    const orders = [
+      {
+        id: "ORD-2024-001847",
+        orderNumber: "#1847",
+        customerName: "Sarah Johnson",
+        customerEmail: "sarah.johnson@gmail.com",
+        totalPrice: "189.99",
+        currency: "USD",
+        status: "delivered" as const,
+        items: [
+          { name: "Premium Wireless Headphones", quantity: 1, price: "149.99" },
+          { name: "USB-C Charging Cable", quantity: 2, price: "19.99" },
+        ],
+        createdAt: "2024-01-12T14:32:00Z",
+      },
+      {
+        id: "ORD-2024-001846",
+        orderNumber: "#1846",
+        customerName: "Michael Chen",
+        customerEmail: "m.chen@outlook.com",
+        totalPrice: "324.50",
+        currency: "USD",
+        status: "shipped" as const,
+        items: [
+          { name: "Smart Watch Pro", quantity: 1, price: "299.00" },
+          { name: "Watch Band - Ocean Blue", quantity: 1, price: "25.50" },
+        ],
+        createdAt: "2024-01-12T11:15:00Z",
+      },
+      {
+        id: "ORD-2024-001845",
+        orderNumber: "#1845",
+        customerName: "Emma Williams",
+        customerEmail: "emma.w@yahoo.com",
+        totalPrice: "79.99",
+        currency: "USD",
+        status: "paid" as const,
+        items: [
+          { name: "Bluetooth Speaker Mini", quantity: 1, price: "79.99" },
+        ],
+        createdAt: "2024-01-12T09:45:00Z",
+      },
+      {
+        id: "ORD-2024-001844",
+        orderNumber: "#1844",
+        customerName: "James Rodriguez",
+        customerEmail: "j.rodriguez@email.com",
+        totalPrice: "459.00",
+        currency: "USD",
+        status: "pending" as const,
+        items: [
+          { name: "4K Action Camera", quantity: 1, price: "399.00" },
+          { name: "Camera Mount Kit", quantity: 1, price: "60.00" },
+        ],
+        createdAt: "2024-01-12T08:20:00Z",
+      },
+      {
+        id: "ORD-2024-001843",
+        orderNumber: "#1843",
+        customerName: "Lisa Thompson",
+        customerEmail: "lisa.t@gmail.com",
+        totalPrice: "129.99",
+        currency: "USD",
+        status: "refunded" as const,
+        items: [
+          { name: "Portable Power Bank 20000mAh", quantity: 1, price: "89.99" },
+          { name: "Fast Charger 65W", quantity: 1, price: "40.00" },
+        ],
+        createdAt: "2024-01-11T16:50:00Z",
+      },
+    ];
+    res.json(orders);
+  });
+
+  // === FACEBOOK COMMUNITY ===
+  app.get(api.facebook.community.path, requireAuth, requireChannel("facebook"), async (req, res) => {
+    res.json({
+      pageInfo: {
+        name: "TechGear Official",
+        followers: 24832,
+        likes: 22456,
+      },
+      recentPosts: [
+        {
+          id: "fb_post_001",
+          message: "Introducing our new Smart Watch Pro! Pre-order now and get 20% off. Limited time offer.",
+          likes: 342,
+          comments: 56,
+          shares: 23,
+          createdAt: "2024-01-12T10:00:00Z",
+        },
+        {
+          id: "fb_post_002",
+          message: "Thank you for 25K followers! We're giving away 3 Premium Headphones. Like and share to enter!",
+          likes: 1284,
+          comments: 432,
+          shares: 567,
+          createdAt: "2024-01-10T14:30:00Z",
+        },
+        {
+          id: "fb_post_003",
+          message: "Customer spotlight: See how Sarah uses our Action Camera for her travel vlogs.",
+          likes: 189,
+          comments: 34,
+          shares: 12,
+          createdAt: "2024-01-08T09:15:00Z",
+        },
+      ],
+      insights: {
+        reach: 156432,
+        engagement: 8.7,
+        impressions: 234567,
+      },
+    });
+  });
+
+  // === INSTAGRAM COMMUNITY ===
+  app.get(api.instagram.community.path, requireAuth, requireChannel("instagram"), async (req, res) => {
+    res.json({
+      profileInfo: {
+        username: "@techgear_official",
+        followers: 45230,
+        following: 892,
+        posts: 234,
+      },
+      recentPosts: [
+        {
+          id: "ig_post_001",
+          caption: "New drop alert! Our Smart Watch Pro is finally here. Link in bio for early access.",
+          likes: 2341,
+          comments: 156,
+          mediaType: "image" as const,
+          createdAt: "2024-01-12T12:00:00Z",
+        },
+        {
+          id: "ig_post_002",
+          caption: "Behind the scenes of our latest product shoot. Stay tuned for something amazing!",
+          likes: 1876,
+          comments: 89,
+          mediaType: "carousel" as const,
+          createdAt: "2024-01-11T15:30:00Z",
+        },
+        {
+          id: "ig_post_003",
+          caption: "Unboxing our Premium Headphones. The sound quality is unmatched.",
+          likes: 3452,
+          comments: 234,
+          mediaType: "video" as const,
+          createdAt: "2024-01-09T11:00:00Z",
+        },
+      ],
+      insights: {
+        reach: 89543,
+        impressions: 156789,
+        profileViews: 4523,
+      },
+    });
+  });
+
   // Conversations
   app.get(api.conversations.list.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json([]);

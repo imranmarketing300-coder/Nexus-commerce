@@ -49,10 +49,12 @@ function Sidebar({ currentPath, role, allowedChannels = [] }: SidebarProps) {
   ];
 
   const facebookNavItems = [
+    { label: "Community", icon: Users, href: "/facebook/community" },
     { label: "Messenger Inbox", icon: MessageSquare, href: "/facebook/inbox" },
   ];
 
   const instagramNavItems = [
+    { label: "Community", icon: Users, href: "/instagram/community" },
     { label: "DM Inbox", icon: MessageSquare, href: "/instagram/inbox" },
   ];
 
@@ -257,10 +259,13 @@ export function LayoutShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { data: user } = useUser();
   
-  // Fetch allowed channels for tenant users
+  // Fetch allowed channels for tenant users - refetch on focus to get latest permissions
   const { data: channelData } = useQuery<{ channels: string[] }>({
     queryKey: ["/api/channels/allowed"],
     enabled: !!user && user.role !== "FOUNDER_SUPER_ADMIN",
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   if (!user) return null;

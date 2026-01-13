@@ -242,7 +242,7 @@ export async function registerRoutes(
   });
 
   const integrationConfigUpdateSchema = z.object({ config: z.any() });
-  app.patch(api.admin.integrations.updateConfig.path, requireSuperAdmin, async (req, res) => {
+  app.patch("/api/admin/integrations/:id/config", requireSuperAdmin, async (req, res) => {
     const parsed = integrationConfigUpdateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
     

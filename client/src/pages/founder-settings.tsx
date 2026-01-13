@@ -68,11 +68,11 @@ export default function FounderSettings() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="UTC">UTC</SelectItem>
-                  <SelectItem value="America/New_York">Eastern Time</SelectItem>
-                  <SelectItem value="America/Los_Angeles">Pacific Time</SelectItem>
-                  <SelectItem value="Europe/London">London</SelectItem>
-                  <SelectItem value="Asia/Singapore">Singapore</SelectItem>
+                  <SelectItem value="UTC" data-testid="option-timezone-utc">UTC</SelectItem>
+                  <SelectItem value="America/New_York" data-testid="option-timezone-et">Eastern Time</SelectItem>
+                  <SelectItem value="America/Los_Angeles" data-testid="option-timezone-pt">Pacific Time</SelectItem>
+                  <SelectItem value="Europe/London" data-testid="option-timezone-london">London</SelectItem>
+                  <SelectItem value="Asia/Singapore" data-testid="option-timezone-singapore">Singapore</SelectItem>
                 </SelectContent>
               </Select>
             </div>

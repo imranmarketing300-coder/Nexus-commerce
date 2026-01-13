@@ -226,8 +226,8 @@ export default function FounderDashboard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium">{Math.floor(Math.random() * 5000 + 1000)} msgs</p>
-                    <Badge variant={tenant.status === "active" ? "default" : "secondary"} className="text-xs">
+                    <p className="font-medium" data-testid={`text-tenant-messages-${tenant.id}`}>{Math.floor(Math.random() * 5000 + 1000)} msgs</p>
+                    <Badge variant={tenant.status === "active" ? "default" : "secondary"} className="text-xs" data-testid={`badge-tenant-status-${tenant.id}`}>
                       {tenant.status}
                     </Badge>
                   </div>

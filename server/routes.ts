@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
@@ -8,7 +8,20 @@ import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { ROLES } from "@shared/schema";
+import { ROLES, type User, CHANNELS } from "@shared/schema";
+
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      email: string | null;
+      role: string;
+      tenantId: number | null;
+      brandId: number | null;
+    }
+  }
+}
 
 const scryptAsync = promisify(scrypt);
 
@@ -110,6 +123,21 @@ export async function registerRoutes(
     next();
   };
 
+  // Channel enforcement middleware - blocks access to unauthorized channels
+  const requireChannel = (channel: string) => async (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated() || !req.user.tenantId) {
+      return res.sendStatus(401);
+    }
+    const allowedChannels = await storage.getTenantAllowedChannels(req.user.tenantId);
+    if (!allowedChannels.includes(channel)) {
+      return res.status(403).json({ error: `Channel '${channel}' is not enabled for your account` });
+    }
+    next();
+  };
+
+  // Check if WhatsApp is allowed for tenant
+  const requireWhatsApp = requireChannel(CHANNELS.WHATSAPP);
+
   // Impersonation (Founder Only)
   const impersonateSchema = z.object({ userId: z.number().positive() });
   
@@ -145,7 +173,12 @@ export async function registerRoutes(
 
   app.post(api.admin.tenants.create.path, requireSuperAdmin, async (req, res) => {
     const input = api.admin.tenants.create.input.parse(req.body);
-    const tenant = await storage.createTenant(input);
+    const tenant = await storage.createTenant({
+      name: input.name,
+      slug: input.slug,
+      plan: input.plan,
+      status: input.status,
+    });
     res.status(201).json(tenant);
   });
 
@@ -195,7 +228,7 @@ export async function registerRoutes(
 
   // Brands
   app.get(api.brands.list.path, requireAuth, async (req, res) => {
-    const brands = await storage.getBrands(req.user!.tenantId);
+    const brands = await storage.getBrands(req.user?.tenantId ?? undefined);
     res.json(brands);
   });
 
@@ -218,6 +251,189 @@ export async function registerRoutes(
   app.get(api.conversations.messages.list.path, requireAuth, async (req, res) => {
     const messages = await storage.getMessages(Number(req.params.id));
     res.json(messages);
+  });
+
+  // === TENANT CHANNEL MANAGEMENT ===
+  app.get(api.whatsapp.channels.allowed.path, requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json({ channels: [] });
+    const channels = await storage.getTenantAllowedChannels(req.user.tenantId);
+    res.json({ channels });
+  });
+
+  // Get single tenant (Founder only)
+  app.get(api.admin.tenants.get.path, requireSuperAdmin, async (req, res) => {
+    const tenant = await storage.getTenant(Number(req.params.id));
+    if (!tenant) return res.sendStatus(404);
+    res.json(tenant);
+  });
+
+  // Update tenant channels (Founder only)
+  const channelUpdateSchema = z.object({ channels: z.array(z.string()) });
+  app.patch(api.admin.tenants.updateChannels.path, requireSuperAdmin, async (req, res) => {
+    const parsed = channelUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const tenant = await storage.updateTenantChannels(Number(req.params.id), parsed.data.channels);
+    
+    // Audit log for channel changes
+    await storage.createAuditLog({
+      userId: req.user!.id,
+      action: "tenant.channels_updated",
+      entityType: "tenant",
+      entityId: Number(req.params.id),
+      changes: { allowedChannels: parsed.data.channels },
+    });
+    
+    res.json(tenant);
+  });
+
+  // === WHATSAPP ROUTES (Channel-Enforced) ===
+  
+  // WhatsApp Templates
+  app.get(api.whatsapp.templates.list.path, requireAuth, requireWhatsApp, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const templates = await storage.getWhatsappTemplates(req.user.tenantId);
+    res.json(templates);
+  });
+
+  app.post(api.whatsapp.templates.sync.path, requireAuth, requireWhatsApp, async (req, res) => {
+    // Mock sync - in production, would call WhatsApp Business API
+    // For now, create sample templates if none exist
+    if (!req.user?.tenantId) return res.json({ synced: 0 });
+    
+    const existing = await storage.getWhatsappTemplates(req.user.tenantId);
+    if (existing.length === 0) {
+      // Create sample templates for demo
+      await storage.createWhatsappTemplate({
+        tenantId: req.user.tenantId,
+        templateId: "welcome_msg",
+        name: "Welcome Message",
+        category: "MARKETING",
+        language: "en",
+        status: "APPROVED",
+        components: [{ type: "BODY", text: "Welcome to our store! Use code WELCOME10 for 10% off." }],
+      });
+      await storage.createWhatsappTemplate({
+        tenantId: req.user.tenantId,
+        templateId: "order_update",
+        name: "Order Update",
+        category: "UTILITY",
+        language: "en",
+        status: "APPROVED",
+        components: [{ type: "BODY", text: "Your order {{1}} has been shipped!" }],
+      });
+      await storage.createWhatsappTemplate({
+        tenantId: req.user.tenantId,
+        templateId: "promo_summer",
+        name: "Summer Sale",
+        category: "MARKETING",
+        language: "en",
+        status: "PENDING",
+        components: [{ type: "BODY", text: "Summer sale! Up to 50% off on selected items." }],
+      });
+      res.json({ synced: 3 });
+    } else {
+      res.json({ synced: 0 });
+    }
+  });
+
+  // WhatsApp Campaigns
+  app.get(api.whatsapp.campaigns.list.path, requireAuth, requireWhatsApp, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const campaigns = await storage.getWhatsappCampaigns(req.user.tenantId);
+    res.json(campaigns);
+  });
+
+  const campaignCreateSchema = z.object({
+    name: z.string(),
+    templateId: z.number(),
+    segmentId: z.number().optional(),
+    scheduledFor: z.string().optional(),
+  });
+
+  app.post(api.whatsapp.campaigns.create.path, requireAuth, requireWhatsApp, async (req, res) => {
+    if (!req.user?.tenantId) return res.sendStatus(401);
+    
+    const parsed = campaignCreateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    // Check marketing is enabled in tenant limits
+    const tenant = await storage.getTenant(req.user.tenantId);
+    if (!tenant?.limits?.marketingEnabled) {
+      return res.status(403).json({ error: "Marketing campaigns are disabled for your account" });
+    }
+    
+    const campaign = await storage.createWhatsappCampaign({
+      tenantId: req.user.tenantId,
+      name: parsed.data.name,
+      templateId: parsed.data.templateId,
+      segmentId: parsed.data.segmentId || null,
+      scheduledFor: parsed.data.scheduledFor ? new Date(parsed.data.scheduledFor) : null,
+      status: parsed.data.scheduledFor ? "scheduled" : "draft",
+      createdBy: req.user.id,
+    });
+    
+    await storage.createAuditLog({
+      userId: req.user.id,
+      action: "campaign.created",
+      entityType: "whatsapp_campaign",
+      entityId: campaign.id,
+      changes: { name: campaign.name, templateId: campaign.templateId },
+    });
+    
+    res.status(201).json(campaign);
+  });
+
+  const campaignStatusSchema = z.object({ status: z.enum(["draft", "scheduled", "sending", "paused", "completed", "failed"]) });
+  
+  app.patch(api.whatsapp.campaigns.updateStatus.path, requireAuth, requireWhatsApp, async (req, res) => {
+    const parsed = campaignStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const campaign = await storage.updateWhatsappCampaignStatus(Number(req.params.id), parsed.data.status);
+    
+    await storage.createAuditLog({
+      userId: req.user!.id,
+      action: "campaign.status_updated",
+      entityType: "whatsapp_campaign",
+      entityId: Number(req.params.id),
+      changes: { status: parsed.data.status },
+    });
+    
+    res.json(campaign);
+  });
+
+  // Campaign Segments
+  app.get(api.whatsapp.segments.list.path, requireAuth, requireWhatsApp, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const segments = await storage.getCampaignSegments(req.user.tenantId);
+    res.json(segments);
+  });
+
+  const segmentCreateSchema = z.object({
+    name: z.string(),
+    filters: z.object({
+      tags: z.array(z.string()).optional(),
+      channels: z.array(z.string()).optional(),
+      lastMessageDays: z.number().optional(),
+      optInStatus: z.string().optional(),
+    }).optional(),
+  });
+
+  app.post(api.whatsapp.segments.create.path, requireAuth, requireWhatsApp, async (req, res) => {
+    if (!req.user?.tenantId) return res.sendStatus(401);
+    
+    const parsed = segmentCreateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    
+    const segment = await storage.createCampaignSegment({
+      tenantId: req.user.tenantId,
+      name: parsed.data.name,
+      filters: parsed.data.filters || {},
+      estimatedSize: 0,
+    });
+    
+    res.status(201).json(segment);
   });
 
   return httpServer;

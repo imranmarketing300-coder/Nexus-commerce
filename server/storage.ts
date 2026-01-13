@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage } from "@shared/schema";
+import { eq, sql, and } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -35,6 +35,29 @@ export interface IStorage {
   getConversation(id: number): Promise<Conversation | undefined>;
   getMessages(conversationId: number): Promise<Message[]>;
   createMessage(message: typeof messages.$inferInsert): Promise<Message>;
+
+  // Tenant Channel Management
+  getTenant(id: number): Promise<Tenant | undefined>;
+  updateTenantChannels(id: number, channels: string[]): Promise<Tenant>;
+  getTenantAllowedChannels(tenantId: number): Promise<string[]>;
+
+  // WhatsApp Templates
+  getWhatsappTemplates(tenantId: number): Promise<WhatsappTemplate[]>;
+  createWhatsappTemplate(template: typeof whatsappTemplates.$inferInsert): Promise<WhatsappTemplate>;
+  updateWhatsappTemplateStatus(id: number, status: string): Promise<WhatsappTemplate>;
+
+  // WhatsApp Campaigns
+  getWhatsappCampaigns(tenantId: number): Promise<WhatsappCampaign[]>;
+  createWhatsappCampaign(campaign: typeof whatsappCampaigns.$inferInsert): Promise<WhatsappCampaign>;
+  updateWhatsappCampaignStatus(id: number, status: string): Promise<WhatsappCampaign>;
+
+  // Campaign Segments
+  getCampaignSegments(tenantId: number): Promise<CampaignSegment[]>;
+  createCampaignSegment(segment: typeof campaignSegments.$inferInsert): Promise<CampaignSegment>;
+
+  // Opt-ins
+  getSubscriberOptIns(tenantId: number): Promise<SubscriberOptIn[]>;
+  checkOptInStatus(tenantId: number, phone: string): Promise<SubscriberOptIn | undefined>;
   
   sessionStore: session.Store;
 }
@@ -140,6 +163,74 @@ export class DatabaseStorage implements IStorage {
   async createMessage(message: typeof messages.$inferInsert): Promise<Message> {
     const [msg] = await db.insert(messages).values(message).returning();
     return msg;
+  }
+
+  // === Tenant Channel Management ===
+  async getTenant(id: number): Promise<Tenant | undefined> {
+    const [tenant] = await db.select().from(tenants).where(eq(tenants.id, id));
+    return tenant;
+  }
+
+  async updateTenantChannels(id: number, channels: string[]): Promise<Tenant> {
+    const [updated] = await db.update(tenants).set({ allowedChannels: channels }).where(eq(tenants.id, id)).returning();
+    return updated;
+  }
+
+  async getTenantAllowedChannels(tenantId: number): Promise<string[]> {
+    const tenant = await this.getTenant(tenantId);
+    return tenant?.allowedChannels || ["whatsapp", "instagram", "messenger", "live_chat"];
+  }
+
+  // === WhatsApp Templates ===
+  async getWhatsappTemplates(tenantId: number): Promise<WhatsappTemplate[]> {
+    return db.select().from(whatsappTemplates).where(eq(whatsappTemplates.tenantId, tenantId));
+  }
+
+  async createWhatsappTemplate(template: typeof whatsappTemplates.$inferInsert): Promise<WhatsappTemplate> {
+    const [newTemplate] = await db.insert(whatsappTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateWhatsappTemplateStatus(id: number, status: string): Promise<WhatsappTemplate> {
+    const [updated] = await db.update(whatsappTemplates).set({ status }).where(eq(whatsappTemplates.id, id)).returning();
+    return updated;
+  }
+
+  // === WhatsApp Campaigns ===
+  async getWhatsappCampaigns(tenantId: number): Promise<WhatsappCampaign[]> {
+    return db.select().from(whatsappCampaigns).where(eq(whatsappCampaigns.tenantId, tenantId));
+  }
+
+  async createWhatsappCampaign(campaign: typeof whatsappCampaigns.$inferInsert): Promise<WhatsappCampaign> {
+    const [newCampaign] = await db.insert(whatsappCampaigns).values(campaign).returning();
+    return newCampaign;
+  }
+
+  async updateWhatsappCampaignStatus(id: number, status: string): Promise<WhatsappCampaign> {
+    const [updated] = await db.update(whatsappCampaigns).set({ status }).where(eq(whatsappCampaigns.id, id)).returning();
+    return updated;
+  }
+
+  // === Campaign Segments ===
+  async getCampaignSegments(tenantId: number): Promise<CampaignSegment[]> {
+    return db.select().from(campaignSegments).where(eq(campaignSegments.tenantId, tenantId));
+  }
+
+  async createCampaignSegment(segment: typeof campaignSegments.$inferInsert): Promise<CampaignSegment> {
+    const [newSegment] = await db.insert(campaignSegments).values(segment).returning();
+    return newSegment;
+  }
+
+  // === Opt-ins ===
+  async getSubscriberOptIns(tenantId: number): Promise<SubscriberOptIn[]> {
+    return db.select().from(subscriberOptIns).where(eq(subscriberOptIns.tenantId, tenantId));
+  }
+
+  async checkOptInStatus(tenantId: number, phone: string): Promise<SubscriberOptIn | undefined> {
+    const [optIn] = await db.select().from(subscriberOptIns).where(
+      and(eq(subscriberOptIns.tenantId, tenantId), eq(subscriberOptIns.customerPhone, phone))
+    );
+    return optIn;
   }
 }
 

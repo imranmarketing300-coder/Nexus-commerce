@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertUserSchema, insertTenantSchema, insertBrandSchema, insertConversationSchema, insertMessageSchema, insertIntegrationSchema, insertInvoiceSchema, users, tenants, brands, conversations, messages, integrations, invoices, ROLES } from './schema';
+import { insertUserSchema, insertTenantSchema, insertBrandSchema, insertConversationSchema, insertMessageSchema, insertIntegrationSchema, insertInvoiceSchema, insertWhatsappTemplateSchema, insertWhatsappCampaignSchema, insertCampaignSegmentSchema, users, tenants, brands, conversations, messages, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, ROLES } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -77,6 +77,22 @@ export const api = {
         input: z.object({ status: z.enum(['active', 'suspended']) }),
         responses: {
           200: z.custom<typeof tenants.$inferSelect>(),
+        },
+      },
+      updateChannels: {
+        method: 'PATCH' as const,
+        path: '/api/admin/tenants/:id/channels',
+        input: z.object({ channels: z.array(z.string()) }),
+        responses: {
+          200: z.custom<typeof tenants.$inferSelect>(),
+        },
+      },
+      get: {
+        method: 'GET' as const,
+        path: '/api/admin/tenants/:id',
+        responses: {
+          200: z.custom<typeof tenants.$inferSelect>(),
+          404: errorSchemas.notFound,
         },
       }
     },
@@ -172,6 +188,89 @@ export const api = {
         input: z.object({ content: z.string() }),
         responses: {
           201: z.custom<typeof messages.$inferSelect>(),
+        },
+      },
+    },
+  },
+  whatsapp: {
+    templates: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/whatsapp/templates',
+        responses: {
+          200: z.array(z.custom<typeof whatsappTemplates.$inferSelect>()),
+        },
+      },
+      sync: {
+        method: 'POST' as const,
+        path: '/api/whatsapp/templates/sync',
+        responses: {
+          200: z.object({ synced: z.number() }),
+        },
+      },
+    },
+    campaigns: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/whatsapp/campaigns',
+        responses: {
+          200: z.array(z.custom<typeof whatsappCampaigns.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/whatsapp/campaigns',
+        input: z.object({
+          name: z.string(),
+          templateId: z.number(),
+          segmentId: z.number().optional(),
+          scheduledFor: z.string().optional(),
+        }),
+        responses: {
+          201: z.custom<typeof whatsappCampaigns.$inferSelect>(),
+          400: errorSchemas.validation,
+        },
+      },
+      updateStatus: {
+        method: 'PATCH' as const,
+        path: '/api/whatsapp/campaigns/:id/status',
+        input: z.object({ status: z.enum(['draft', 'scheduled', 'sending', 'paused', 'completed', 'failed']) }),
+        responses: {
+          200: z.custom<typeof whatsappCampaigns.$inferSelect>(),
+        },
+      },
+    },
+    segments: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/whatsapp/segments',
+        responses: {
+          200: z.array(z.custom<typeof campaignSegments.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/whatsapp/segments',
+        input: z.object({
+          name: z.string(),
+          filters: z.object({
+            tags: z.array(z.string()).optional(),
+            channels: z.array(z.string()).optional(),
+            lastMessageDays: z.number().optional(),
+            optInStatus: z.string().optional(),
+          }).optional(),
+        }),
+        responses: {
+          201: z.custom<typeof campaignSegments.$inferSelect>(),
+        },
+      },
+    },
+    channels: {
+      allowed: {
+        method: 'GET' as const,
+        path: '/api/tenant/channels',
+        responses: {
+          200: z.object({ channels: z.array(z.string()) }),
         },
       },
     },

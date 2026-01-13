@@ -17,6 +17,8 @@ import FounderAIControl from "@/pages/founder-ai-control";
 import FounderSettings from "@/pages/founder-settings";
 import TenantDetail from "@/pages/tenant-detail";
 import Brands from "@/pages/brands";
+import WhatsappTemplates from "@/pages/whatsapp-templates";
+import WhatsappCampaigns from "@/pages/whatsapp-campaigns";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -47,6 +49,23 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <Brands />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* WhatsApp Routes (Tenant) */}
+      <Route path="/whatsapp/templates">
+        <ProtectRoute>
+          <LayoutShell>
+            <WhatsappTemplates />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/whatsapp/campaigns">
+        <ProtectRoute>
+          <LayoutShell>
+            <WhatsappCampaigns />
           </LayoutShell>
         </ProtectRoute>
       </Route>

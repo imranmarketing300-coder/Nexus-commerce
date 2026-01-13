@@ -18,7 +18,7 @@ const CHANNELS = [
   { id: "whatsapp", name: "WhatsApp", icon: SiWhatsapp, color: "text-green-500" },
   { id: "messenger", name: "Messenger", icon: SiFacebook, color: "text-blue-500" },
   { id: "instagram", name: "Instagram", icon: SiInstagram, color: "text-pink-500" },
-  { id: "shopify", name: "Shopify", icon: SiShopify, color: "text-green-600" },
+  { id: "live_chat", name: "Live Chat", icon: MessageSquare, color: "text-primary" },
 ];
 
 export default function TenantDetail() {
@@ -30,14 +30,19 @@ export default function TenantDetail() {
   const tenants = Array.isArray(tenantsData) ? tenantsData : [];
   const tenant = tenants.find((t: any) => t.id === Number(tenantId));
 
-  const [channels, setChannels] = useState({
-    whatsapp: true,
-    messenger: true,
-    instagram: false,
-    shopify: true,
+  // Initialize channels from tenant's allowedChannels
+  const tenantAllowedChannels = tenant?.allowedChannels || ["whatsapp", "messenger", "instagram", "live_chat"];
+  const [channels, setChannels] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    CHANNELS.forEach(ch => {
+      initial[ch.id] = tenantAllowedChannels.includes(ch.id);
+    });
+    return initial;
   });
 
   const [aiLimits, setAiLimits] = useState({ tokens: 100000, messages: 5000 });
+  
+  const isWhatsappOnly = Object.entries(channels).filter(([, enabled]) => enabled).length === 1 && channels.whatsapp;
 
   const updateStatusMutation = useMutation({
     mutationFn: async (status: string) => {
@@ -47,6 +52,22 @@ export default function TenantDetail() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/tenants"] });
     },
   });
+
+  const updateChannelsMutation = useMutation({
+    mutationFn: async (enabledChannels: string[]) => {
+      return apiRequest("PATCH", `/api/admin/tenants/${tenantId}/channels`, { channels: enabledChannels });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tenants"] });
+    },
+  });
+
+  const handleSaveChannels = () => {
+    const enabledChannels = Object.entries(channels)
+      .filter(([, enabled]) => enabled)
+      .map(([id]) => id);
+    updateChannelsMutation.mutate(enabledChannels);
+  };
 
   if (!tenant) {
     return <div className="p-8">Loading tenant...</div>;
@@ -187,10 +208,21 @@ export default function TenantDetail() {
         </TabsContent>
 
         <TabsContent value="channels" className="space-y-4 mt-4">
+          {isWhatsappOnly && (
+            <Card className="border-green-500/50 bg-green-500/5" data-testid="card-whatsapp-only-mode">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-green-600">
+                  <SiWhatsapp className="w-5 h-5" />
+                  WhatsApp-Only Mode Active
+                </CardTitle>
+                <CardDescription>This tenant is restricted to WhatsApp Business API only. All other channels are disabled.</CardDescription>
+              </CardHeader>
+            </Card>
+          )}
           <Card data-testid="card-channel-toggles">
             <CardHeader>
               <CardTitle>Channel Access</CardTitle>
-              <CardDescription>Enable or disable communication channels for this tenant</CardDescription>
+              <CardDescription>Enable or disable communication channels for this tenant. Set to WhatsApp-only for restricted access.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {CHANNELS.map((channel) => {
@@ -204,13 +236,22 @@ export default function TenantDetail() {
                       <span className="font-medium" data-testid={`text-channel-name-${channel.id}`}>{channel.name}</span>
                     </div>
                     <Switch
-                      checked={channels[channel.id as keyof typeof channels]}
+                      checked={channels[channel.id] ?? false}
                       onCheckedChange={(v) => setChannels(prev => ({ ...prev, [channel.id]: v }))}
                       data-testid={`switch-channel-${channel.id}`}
                     />
                   </div>
                 );
               })}
+              <div className="flex justify-end pt-4">
+                <Button 
+                  onClick={handleSaveChannels}
+                  disabled={updateChannelsMutation.isPending}
+                  data-testid="button-save-channels"
+                >
+                  {updateChannelsMutation.isPending ? "Saving..." : "Save Channel Settings"}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

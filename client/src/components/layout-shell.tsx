@@ -12,7 +12,9 @@ import {
   Share2,
   Receipt,
   History,
-  ShieldCheck
+  ShieldCheck,
+  Cpu,
+  Gauge
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,19 +28,24 @@ function Sidebar({ currentPath, role }: SidebarProps) {
   const isFounder = role === "FOUNDER_SUPER_ADMIN";
   const { mutate: logout } = useLogout();
 
-  const navItems = [
+  const tenantNavItems = [
     { label: "Overview", icon: LayoutDashboard, href: "/" },
     { label: "Inbox", icon: MessageSquare, href: "/inbox" },
     { label: "Brands", icon: Store, href: "/brands" },
   ];
 
-  if (isFounder) {
-    navItems.push({ label: "Tenants", icon: Building2, href: "/admin/tenants" });
-    navItems.push({ label: "Integrations", icon: Share2, href: "/admin/integrations" });
-    navItems.push({ label: "Billing", icon: Receipt, href: "/admin/billing" });
-    navItems.push({ label: "Audit Logs", icon: History, href: "/admin/audit" });
-    navItems.push({ label: "Security", icon: ShieldCheck, href: "/admin/security" });
-  }
+  const founderNavItems = [
+    { label: "Platform Dashboard", icon: Gauge, href: "/founder" },
+    { label: "Tenants", icon: Building2, href: "/founder/tenants" },
+    { label: "AI Control", icon: Cpu, href: "/founder/ai-control" },
+    { label: "Integrations", icon: Share2, href: "/founder/integrations" },
+    { label: "Billing", icon: Receipt, href: "/founder/billing" },
+    { label: "Audit Logs", icon: History, href: "/founder/logs" },
+    { label: "Security", icon: ShieldCheck, href: "/founder/security" },
+    { label: "Settings", icon: Settings, href: "/founder/settings" },
+  ];
+
+  const navItems = isFounder ? founderNavItems : tenantNavItems;
 
   return (
     <div className="w-64 h-full bg-card border-r border-border flex flex-col">
@@ -46,6 +53,9 @@ function Sidebar({ currentPath, role }: SidebarProps) {
         <h1 className="text-xl font-bold font-display tracking-tight text-primary">
           Nexus<span className="text-foreground">Commerce</span>
         </h1>
+        {isFounder && (
+          <span className="text-xs text-muted-foreground mt-1 block">Founder Control Plane</span>
+        )}
       </div>
 
       <nav className="flex-1 p-4 space-y-1">
@@ -67,23 +77,28 @@ function Sidebar({ currentPath, role }: SidebarProps) {
       </nav>
 
       <div className="p-4 border-t border-border/50 space-y-1">
-        <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-          System
-        </div>
-        <Link href="/settings">
-          <div className={cn(
-            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer",
-            currentPath === "/settings" 
-              ? "bg-secondary text-foreground" 
-              : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
-          )}>
-            <Settings className="w-4 h-4" />
-            Settings
-          </div>
-        </Link>
+        {!isFounder && (
+          <>
+            <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              System
+            </div>
+            <Link href="/settings">
+              <div className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer",
+                currentPath === "/settings" 
+                  ? "bg-secondary text-foreground" 
+                  : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+              )}>
+                <Settings className="w-4 h-4" />
+                Settings
+              </div>
+            </Link>
+          </>
+        )}
         <button
           onClick={() => logout()}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
+          data-testid="button-logout"
         >
           <LogOut className="w-4 h-4" />
           Log Out

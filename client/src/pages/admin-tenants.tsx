@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, Search } from "lucide-react";
+import { Plus, Building2, Search, Eye } from "lucide-react";
+import { Link } from "wouter";
 
 export default function AdminTenants() {
   const { data: user } = useUser();
@@ -86,26 +87,44 @@ export default function AdminTenants() {
               <TableHead>Name</TableHead>
               <TableHead>Slug</TableHead>
               <TableHead>Plan</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8">Loading...</TableCell>
+                <TableCell colSpan={7} className="text-center py-8">Loading...</TableCell>
               </TableRow>
             ) : tenants?.map((tenant) => (
-              <TableRow key={tenant.id} className="group">
+              <TableRow key={tenant.id} className="group" data-testid={`row-tenant-${tenant.id}`}>
                 <TableCell className="font-mono text-xs text-muted-foreground">#{tenant.id}</TableCell>
-                <TableCell className="font-medium text-foreground">{tenant.name}</TableCell>
+                <TableCell className="font-medium text-foreground" data-testid={`text-tenant-name-${tenant.id}`}>{tenant.name}</TableCell>
                 <TableCell className="text-muted-foreground">{tenant.slug}</TableCell>
                 <TableCell>
-                  <Badge variant={tenant.plan === "enterprise" ? "default" : "secondary"}>
+                  <Badge variant={tenant.plan === "enterprise" ? "default" : "secondary"} data-testid={`badge-plan-${tenant.id}`}>
                     {tenant.plan}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge 
+                    variant={tenant.status === "active" ? "default" : tenant.status === "trial" ? "secondary" : "destructive"}
+                    data-testid={`badge-status-${tenant.id}`}
+                  >
+                    {tenant.status}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-xs">
                   {tenant.createdAt && new Date(tenant.createdAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell>
+                  <Link href={`/founder/tenants/${tenant.id}`}>
+                    <Button variant="ghost" size="sm" data-testid={`button-view-tenant-${tenant.id}`}>
+                      <Eye className="w-4 h-4 mr-1" />
+                      View
+                    </Button>
+                  </Link>
                 </TableCell>
               </TableRow>
             ))}

@@ -12,6 +12,10 @@ import AdminIntegrations from "@/pages/admin-integrations";
 import AdminBilling from "@/pages/admin-billing";
 import AdminAudit from "@/pages/admin-audit";
 import AdminSecurity from "@/pages/admin-security";
+import FounderDashboard from "@/pages/founder-dashboard";
+import FounderAIControl from "@/pages/founder-ai-control";
+import FounderSettings from "@/pages/founder-settings";
+import TenantDetail from "@/pages/tenant-detail";
 import Brands from "@/pages/brands";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
@@ -47,10 +51,100 @@ function Router() {
         </ProtectRoute>
       </Route>
 
+      {/* Founder Control Plane */}
+      <Route path="/founder">
+        <ProtectRoute>
+          <LayoutShell>
+            <FounderDashboard />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/dashboard">
+        <ProtectRoute>
+          <LayoutShell>
+            <FounderDashboard />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/tenants">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminTenants />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/tenants/:id">
+        <ProtectRoute>
+          <LayoutShell>
+            <TenantDetail />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/ai-control">
+        <ProtectRoute>
+          <LayoutShell>
+            <FounderAIControl />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/integrations">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminIntegrations />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/billing">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminBilling />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/logs">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminAudit />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/security">
+        <ProtectRoute>
+          <LayoutShell>
+            <AdminSecurity />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/founder/settings">
+        <ProtectRoute>
+          <LayoutShell>
+            <FounderSettings />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Legacy admin routes - redirect to founder */}
       <Route path="/admin/tenants">
         <ProtectRoute>
           <LayoutShell>
             <AdminTenants />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/admin/tenants/:id">
+        <ProtectRoute>
+          <LayoutShell>
+            <TenantDetail />
           </LayoutShell>
         </ProtectRoute>
       </Route>

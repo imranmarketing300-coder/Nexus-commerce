@@ -1,0 +1,271 @@
+(Founder / Super Admin Layer + Multi-Tenant Control)
+🔹 SYSTEM CONTEXT (READ FIRST)
+
+You are working on an existing conversational commerce SaaS similar to MyAlice.
+
+The current system already has:
+
+Tenant (brand) level dashboard
+
+Multichannel inbox (WhatsApp, Instagram, Messenger, Live Chat)
+
+Agents, conversations, automation
+
+Basic billing per tenant
+
+❗ DO NOT rewrite or replace existing tenant or agent code.
+You must extend the system by adding a Founder / Super Admin control layer.
+
+This is an UPDATE task, not a rebuild.
+
+🔹 OBJECTIVE
+
+Add a Founder (Super Admin) UI + backend layer that allows the platform owner to:
+
+Manage multiple tenants (brands)
+
+Control plans, limits, AI usage, and channels
+
+View platform-wide analytics (MRR, usage, AI cost)
+
+Enforce billing and compliance rules
+
+Founder must never interact with customer conversations.
+
+🔹 CORE RULES (VERY IMPORTANT)
+
+Keep all existing tenant UI & logic intact
+
+Founder is a separate role, not a tenant admin
+
+Founder can view metrics, not edit conversations
+
+Follow clean separation:
+
+Control Plane = Founder
+
+Data Plane = Tenant / Agent
+
+Use feature flags & permissions, not duplicated code
+
+🔹 AUTH & ROLES (UPDATE)
+
+Add a new role:
+
+ROLE_FOUNDER
+
+
+Role hierarchy:
+
+Founder (Super Admin)
+ └── Tenant Owner
+      └── Manager
+           └── Agent
+
+
+Update auth middleware to:
+
+Route Founder to /founder/*
+
+Block founder from /inbox, /conversations
+
+🔹 DATABASE UPDATES (EXTEND ONLY)
+Add / extend tables (or models):
+
+Tenants
+
+id
+
+name
+
+plan
+
+status (trial | active | suspended)
+
+ai_limit
+
+channel_limits
+
+created_at
+
+FounderSettings
+
+default_ai_model
+
+ai_cost_per_token
+
+global_kill_switch
+
+max_messages_per_plan
+
+UsageMetrics
+
+tenant_id
+
+messages_used
+
+ai_tokens_used
+
+last_reset
+
+AuditLogs
+
+actor_role
+
+actor_id
+
+action
+
+tenant_id
+
+timestamp
+
+❗ Do NOT break existing schemas.
+
+🔹 FOUNDER UI ROUTES (NEW)
+
+Create a separate layout:
+
+/founder
+/founder/dashboard
+/founder/tenants
+/founder/tenants/:id
+/founder/ai-control
+/founder/pricing
+/founder/logs
+/founder/settings
+
+🔹 FOUNDER DASHBOARD (UI REQUIREMENTS)
+
+Show platform-wide KPIs:
+
+Total tenants
+
+Active vs trial
+
+Total conversations (today / month)
+
+AI handled %
+
+Estimated AI cost
+
+MRR
+
+Add alert cards:
+
+AI limit exceeded
+
+Payment failed
+
+WhatsApp rate limit risk
+
+🔹 TENANT MANAGEMENT UI
+Tenant List
+
+Each tenant row shows:
+
+Name
+
+Plan
+
+Status
+
+Message usage
+
+AI usage
+
+Tenant Detail Page
+
+Tabs:
+
+Overview
+
+Channels (toggle on/off)
+
+AI Limits
+
+Users (view only)
+
+Billing
+
+Logs
+
+Founder actions allowed:
+
+Suspend tenant
+
+Upgrade/downgrade plan
+
+Adjust AI/message caps
+
+Disable a channel
+
+🔹 AI CONTROL PANEL (GLOBAL)
+
+Founder can:
+
+Select default AI model
+
+Set token/message caps per plan
+
+See AI usage by tenant
+
+Trigger global AI kill switch
+
+AI logic must:
+
+Respect tenant limits
+
+Gracefully fallback to human agents
+
+🔹 BILLING & ENFORCEMENT
+
+Integrate with existing billing logic:
+
+Read Stripe data (do not rewrite billing)
+
+Display MRR, ARPU
+
+Flag failed payments
+
+Auto-restrict tenants on non-payment
+
+🔹 LOGS & COMPLIANCE
+
+Create a read-only audit log UI for founder:
+
+Login attempts
+
+Plan changes
+
+AI usage spikes
+
+Tenant suspensions
+
+🔹 UI / TECH CONSTRAINTS
+
+Match existing tech stack & styling
+
+Reuse components where possible
+
+Keep founder UI visually distinct (control panel feel)
+
+No breaking changes to tenant UI
+
+🔹 FINAL OUTPUT EXPECTED
+
+After update, the system must have:
+
+A fully working Founder (Super Admin) dashboard
+
+Clean multi-tenant control
+
+No regression in tenant features
+
+Clear role-based access enforcement
+
+🔹 IMPORTANT
+
+If any conflict arises:
+➡️ Preserve tenant functionality first
+➡️ Add founder features as an overlay, not a replacement

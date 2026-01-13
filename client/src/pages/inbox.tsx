@@ -3,7 +3,7 @@ import { useConversations, useMessages, useSendMessage } from "@/hooks/use-conve
 import { useUser } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Send, Search, User, MoreHorizontal, Phone, Video } from "lucide-react";
+import { Send, Search, User, MoreHorizontal, Phone, Video, MessageSquare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";

@@ -8,7 +8,11 @@ import {
   Settings, 
   LogOut, 
   Building2, 
-  Store 
+  Store,
+  Share2,
+  Receipt,
+  History,
+  ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,6 +34,10 @@ function Sidebar({ currentPath, role }: SidebarProps) {
 
   if (isFounder) {
     navItems.push({ label: "Tenants", icon: Building2, href: "/admin/tenants" });
+    navItems.push({ label: "Integrations", icon: Share2, href: "/admin/integrations" });
+    navItems.push({ label: "Billing", icon: Receipt, href: "/admin/billing" });
+    navItems.push({ label: "Audit Logs", icon: History, href: "/admin/audit" });
+    navItems.push({ label: "Security", icon: ShieldCheck, href: "/admin/security" });
   }
 
   return (

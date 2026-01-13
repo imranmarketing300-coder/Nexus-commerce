@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BrandHub – Omnichannel CX Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: "#f0f9ff",
+              100: "#e0f2fe",
+              200: "#bae6fd",
+              300: "#7dd3fc",
+              400: "#38bdf8",
+              500: "#0ea5e9",
+              600: "#0284c7",
+              700: "#0369a1",
+              800: "#075985",
+              900: "#0c4a6e",
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: -1000px 0; }
+      100% { background-position: 1000px 0; }
+    }
+    
+    .animate-slideIn {
+      animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .animate-fadeIn {
+      animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .glass {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    
+    .card-hover {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+      transition: all 0.2s ease;
+    }
+    
+    .btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
+      transform: translateY(-1px);
+    }
+    
+    .gradient-text {
+      background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50 text-slate-900">
+  
+  <!-- Notification Container -->
+  <div id="notification-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-slate-200/60 flex flex-col shadow-sm">
+      <!-- Brand block -->
+      <div class="px-5 py-5 border-b border-slate-200/60">
+        <div class="flex items-center gap-3 mb-1">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-violet-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-brand-500/30">
+            B
+          </div>
+          <div>
+            <div class="font-bold text-base text-slate-900">
+              BrandHub
+            </div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 ml-12 -mt-1">
+          Omnichannel CX Platform
+        </p>
+      </div>
+
+      <!-- Nav -->
+      <nav class="flex-1 overflow-y-auto py-3">
+        <div class="px-3 mb-6">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2 px-3">
+            Workspace
+          </p>
+          <ul class="space-y-0.5">
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="dashboard">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <span>Dashboard</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="chats">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                </svg>
+                <span>Inbox</span>
+                <span class="ml-auto bg-brand-500 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">3</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="orders">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                </svg>
+                <span>Orders</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="returns">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                </svg>
+                <span>Returns</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="px-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2 px-3">
+            Configuration
+          </p>
+          <ul class="space-y-0.5">
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="automation">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                <span>Automation</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="brand">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                </svg>
+                <span>Brand Center</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="templates">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <span>Templates</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="api">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
+                </svg>
+                <span>Integrations</span>
+              </button>
+            </li>
+            <li>
+              <button class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all hover:bg-slate-50" data-page="settings">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span>Settings</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Bottom status -->
+      <div class="p-4 border-t border-slate-200/60">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="flex-1">
+            <div class="flex items-center gap-1.5 mb-1">
+              <div class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
+              <span class="text-[11px] font-medium text-slate-700">All Systems Online</span>
+            </div>
+            <p class="text-[10px] text-slate-500">Last sync: Just now</p>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/60">
+          <div class="h-7 w-7 rounded-full bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center text-white text-[11px] font-semibold">
+            IK
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] font-medium text-slate-900 truncate">Imran Khan</p>
+            <p class="text-[10px] text-slate-500">Admin</p>
+          </div>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Top bar -->
+      <header class="h-16 border-b border-slate-200/60 glass flex items-center justify-between px-6 shadow-sm">
+        <div class="flex items-center gap-4">
+          <h2 id="page-title" class="text-lg font-semibold text-slate-900">Dashboard</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <select class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+            <option selected>Raja Sahib</option>
+            <option>Ellena</option>
+            <option>Blackpearl Clothing</option>
+          </select>
+          
+          <button class="relative p-2 hover:bg-slate-100 rounded-lg transition">
+            <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span class="absolute top-1.5 right-1.5 h-2 w-2 bg-rose-500 rounded-full"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views container -->
+      <section class="flex-1 overflow-y-auto p-6">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="page-dashboard" class="page animate-fadeIn">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/60 card-hover">
+              <div class="flex items-start justify-between mb-3">
+                <div class="p-2 bg-brand-50 rounded-lg">
+                  <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                  </svg>
+                </div>
+                <span class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                  LIVE
+                </span>
+              </div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                Active Conversations
+              </p>
+              <p class="text-3xl font-bold text-slate-900 mb-2">42</p>
+              <p class="text-[11px] text-slate-500">
+                Across all channels
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/60 card-hover">
+              <div class="flex items-start justify-between mb-3">
+                <div class="p-2 bg-emerald-50 rounded-lg">
+                  <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                  </svg>
+                </div>
+                <span class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                  +22%
+                </span>
+              </div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                Orders from Chat
+              </p>
+              <p class="text-3xl font-bold text-slate-900 mb-2">94</p>
+              <p class="text-[11px] text-slate-500">
+                Conversion: 8.4%
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/60 card-hover">
+              <div class="flex items-start justify-between mb-3">
+                <div class="p-2 bg-amber-50 rounded-lg">
+                  <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                  </svg>
+                </div>
+                <span class="text-[10px] font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
+                  1.3%
+                </span>
+              </div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                Returns & Issues
+              </p>
+              <p class="text-3xl font-bold text-slate-900 mb-2">11</p>
+              <p class="text-[11px] text-slate-500">
+                Auto-routed from DMs
+              </p>
+            </div>
+
+            <div class="bg-gradient-to-br from-brand-500 via-brand-600 to-violet-600 rounded-2xl p-5 shadow-lg shadow-brand-500/20 card-hover text-white">
+              <div class="flex items-start justify-between mb-3">
+                <div class="p-2 bg-white/20 rounded-lg backdrop-blur">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                  </svg>
+                </div>
+              </div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-white/80 mb-1">
+                CX Health Score
+              </p>
+              <div class="flex items-baseline gap-3 mb-2">
+                <p class="text-3xl font-bold">4.7</p>
+                <p class="text-sm text-white/80">/ 5.0</p>
+              </div>
+              <p class="text-[11px] text-white/70">
+                CSAT · NPS: 61
+              </p>
+            </div>
+          </div>
+
+          <!-- Channel Analytics -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900 mb-1">Conversation Load by Channel</h3>
+                  <p class="text-xs text-slate-500">Real-time distribution</p>
+                </div>
+                <button class="text-xs font-medium text-brand-600 hover:text-brand-700">View All</button>
+              </div>
+              
+              <div class="space-y-4">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <div class="h-8 w-8 rounded-lg bg-emerald-50 flex items-center justify-center">
+                        <span class="text-sm">💬</span>
+                      </div>
+                      <span class="text-sm font-medium text-slate-700">WhatsApp</span>
+                    </div>
+                    <span class="text-sm font-semibold text-slate-900">24</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 70%;"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <div class="h-8 w-8 rounded-lg bg-pink-50 flex items-center justify-center">
+                        <span class="text-sm">📸</span>
+                      </div>
+                      <span class="text-sm font-medium text-slate-700">Instagram</span>
+                    </div>
+                    <span class="text-sm font-semibold text-slate-900">11</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-pink-500 to-purple-500 rounded-full transition-all duration-500" style="width: 40%;"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <div class="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                        <span class="text-sm">💙</span>
+                      </div>
+                      <span class="text-sm font-medium text-slate-700">Facebook</span>
+                    </div>
+                    <span class="text-sm font-semibold text-slate-900">7</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full transition-all duration-500" style="width: 30%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900 mb-1">Performance Metrics</h3>
+                  <p class="text-xs text-slate-500">Brand SLA compliance</p>
+                </div>
+                <button class="text-xs font-medium text-brand-600 hover:text-brand-700">Export</button>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-200/50">
+                  <p class="text-xs text-emerald-700 font-medium mb-1">First Response</p>
+                  <p class="text-2xl font-bold text-emerald-900">2m 19s</p>
+                  <p class="text-[10px] text-emerald-600 mt-1">✓ Under 5min target</p>
+                </div>
+                <div class="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200/50">
+                  <p class="text-xs text-blue-700 font-medium mb-1">Resolution Rate</p>
+                  <p class="text-2xl font-bold text-blue-900">79%</p>
+                  <p class="text-[10px] text-blue-600 mt-1">In DMs/Chats</p>
+                </div>
+                <div class="p-4 rounded-xl bg-gradient-to-br from-violet-50 to-violet-100/50 border border-violet-200/50">
+                  <p class="text-xs text-violet-700 font-medium mb-1">Order Accuracy</p>
+                  <p class="text-2xl font-bold text-violet-900">99.1%</p>
+                  <p class="text-[10px] text-violet-600 mt-1">Synced with OMS</p>
+                </div>
+                <div class="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 border border-amber-200/50">
+                  <p class="text-xs text-amber-700 font-medium mb-1">Refund TAT</p>
+                  <p class="text-2xl font-bold text-amber-900">2.4d</p>
+                  <p class="text-[10px] text-amber-600 mt-1">Target: 2 days</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHATS VIEW -->
+        <div id="page-chats" class="page hidden h-full">
+          <div class="grid grid-cols-12 gap-4 h-[calc(100vh-160px)]">
+            <!-- Chat list -->
+            <div class="col-span-12 md:col-span-4 lg:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200/60 flex flex-col overflow-hidden">
+              <div class="p-4 border-b border-slate-200/60">
+                <div class="relative">
+                  <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                  </svg>
+                  <input type="text" placeholder="Search conversations..." class="w-full pl-10 pr-3 py-2.5 text-sm rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                </div>
+              </div>
+              <div id="chat-list" class="flex-1 overflow-y-auto"></div>
+            </div>
+
+            <!-- Chat window -->
+            <div class="col-span-12 md:col-span-8 lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200/60 flex flex-col overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-200/60 glass">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p id="chat-customer-name" class="text-sm font-semibold text-slate-900">Select a conversation</p>
+                    <p id="chat-customer-meta" class="text-xs text-slate-500">Choose from the list</p>
+                  </div>
+                  <button class="p-2 hover:bg-slate-100 rounded-lg transition">
+                    <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="chat-thread" class="flex-1 p-5 overflow-y-auto bg-gradient-to-b from-slate-50 to-white space-y-3">
+                <div class="text-center py-10">
+                  <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-3">
+                    <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                    </svg>
+                  </div>
+                  <p class="text-sm text-slate-500">Select a conversation to start messaging</p>
+                </div>
+              </div>
+
+              <div class="p-4 border-t border-slate-200/60 bg-white">
+                <div class="flex items-end gap-2">
+                  <textarea id="chat-input" rows="1" placeholder="Type your message..." class="flex-1 resize-none rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"></textarea>
+                  <button id="chat-send" class="btn-primary h-10 px-5 rounded-xl text-white text-sm font-medium flex items-center gap-2">
+                    <span>Send</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Customer Context -->
+            <div class="hidden lg:block col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200/60 p-5">
+              <h3 class="text-sm font-semibold text-slate-900 mb-4">Customer Info</h3>
+              <div class="space-y-3 text-sm">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">Orders</span>
+                  <span class="font-semibold text-slate-900" id="cust-orders">–</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">Total Spend</span>
+                  <span class="font-semibold text-slate-900" id="cust-spend">–</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">Segment</span>
+                  <span class="font-semibold text-slate-900" id="cust-segment">–</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ORDERS VIEW -->
+        <div id="page-orders" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+            <div class="p-5 border-b border-slate-200/60">
+              <h3 class="text-sm font-semibold text-slate-900">Orders from Conversations</h3>
+              <p class="text-xs text-slate-500 mt-1">Orders placed via WhatsApp, Facebook, and Instagram</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200/60">
+                  <tr>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Order #</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Customer</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Channel</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Amount</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-table" class="divide-y divide-slate-200/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- RETURNS VIEW -->
+        <div id="page-returns" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+            <div class="p-5 border-b border-slate-200/60">
+              <h3 class="text-sm font-semibold text-slate-900">Returns & Complaints</h3>
+              <p class="text-xs text-slate-500 mt-1">Manage product returns and customer issues</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200/60">
+                  <tr>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Return ID</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Order #</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Customer</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Reason</th>
+                    <th class="text-left py-3 px-5 text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="returns-table" class="divide-y divide-slate-200/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUTOMATION VIEW -->
+        <div id="page-automation" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+            <h3 class="text-sm font-semibold text-slate-900 mb-1">Automation Rules</h3>
+            <p class="text-xs text-slate-500 mb-4">Configure automated responses and workflows</p>
+            <div class="text-center py-12">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 mb-3">
+                <svg class="w-8 h-8 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+              </div>
+              <p class="text-sm text-slate-600">Automation configuration coming soon</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- BRAND VIEW -->
+        <div id="page-brand" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+            <h3 class="text-sm font-semibold text-slate-900 mb-1">Brand Center</h3>
+            <p class="text-xs text-slate-500 mb-4">Configure your brand tone and guidelines</p>
+            <div class="text-center py-12">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-violet-50 mb-3">
+                <svg class="w-8 h-8 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                </svg>
+              </div>
+              <p class="text-sm text-slate-600">Brand configuration coming soon</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEMPLATES VIEW -->
+        <div id="page-templates" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+            <h3 class="text-sm font-semibold text-slate-900 mb-1">Template Library</h3>
+            <p class="text-xs text-slate-500 mb-4">Pre-approved message templates</p>
+            <div class="text-center py-12">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-50 mb-3">
+                <svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+              </div>
+              <p class="text-sm text-slate-600">Template library coming soon</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- API VIEW -->
+        <div id="page-api" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+            <h3 class="text-sm font-semibold text-slate-900 mb-1">Channels & Integrations</h3>
+            <p class="text-xs text-slate-500 mb-4">Connect your messaging providers</p>
+            <div class="text-center py-12">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 mb-3">
+                <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
+                </svg>
+              </div>
+              <p class="text-sm text-slate-600">Integration settings coming soon</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="page-settings" class="page hidden animate-fadeIn">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
+            <h3 class="text-sm font-semibold text-slate-900 mb-1">Settings</h3>
+            <p class="text-xs text-slate-500 mb-4">Workspace configuration</p>
+            <div class="text-center py-12">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-50 mb-3">
+                <svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+              </div>
+              <p class="text-sm text-slate-600">Settings panel coming soon</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    console.log('🚀 BrandHub Premium Loading...');
+
+    // SAMPLE DATA
+    const chats = [
+      {
+        id: 1,
+        name: "Ali Raza",
+        phone: "+92 300 1112233",
+        channel: "WhatsApp",
+        avatar: "AR",
+        lastMessage: "Can I change the size from M to L?",
+        time: "2m ago",
+        orders: 7,
+        spend: "132,500 PKR",
+        segment: "VIP",
+        unread: 2,
+        messages: [
+          { from: "customer", text: "Hi, I placed an order yesterday.", time: "2:05 PM" },
+          { from: "customer", text: "Can I change the size from M to L?", time: "2:06 PM" }
+        ]
+      },
+      {
+        id: 2,
+        name: "Sara Khan",
+        phone: "@sara.styles",
+        channel: "Instagram",
+        avatar: "SK",
+        lastMessage: "The color I received looks different.",
+        time: "10m ago",
+        orders: 1,
+        spend: "4,990 PKR",
+        segment: "New",
+        unread: 0,
+        messages: [
+          { from: "customer", text: "The color I received looks different from the picture.", time: "1:52 PM" }
+        ]
+      },
+      {
+        id: 3,
+        name: "Usman Malik",
+        phone: "Facebook DM",
+        channel: "Facebook",
+        avatar: "UM",
+        lastMessage: "Is COD available in Islamabad?",
+        time: "25m ago",
+        orders: 0,
+        spend: "0 PKR",
+        segment: "Prospect",
+        unread: 1,
+        messages: [
+          { from: "customer", text: "Is COD available in Islamabad?", time: "1:10 PM" }
+        ]
+      }
+    ];
+
+    const orders = [
+      { id: "RS-10231", customer: "Ali Raza", channel: "WhatsApp", amount: "5,990 PKR", status: "Confirmed" },
+      { id: "RS-10212", customer: "Sara Khan", channel: "Instagram", amount: "4,990 PKR", status: "Pending" },
+      { id: "RS-10187", customer: "Usman Malik", channel: "Facebook", amount: "11,980 PKR", status: "Shipped" }
+    ];
+
+    const returns = [
+      { id: "RET-343", orderId: "RS-10187", customer: "Usman", reason: "Size too tight", status: "Under Review" },
+      { id: "RET-338", orderId: "RS-10112", customer: "Ahmad", reason: "Wrong color", status: "Approved" }
+    ];
+
+    let activeChat = null;
+
+    // Page titles
+    const pageTitles = {
+      dashboard: 'Dashboard',
+      chats: 'Inbox',
+      orders: 'Orders',
+      returns: 'Returns',
+      automation: 'Automation',
+      brand: 'Brand Center',
+      templates: 'Templates',
+      api: 'Integrations',
+      settings: 'Settings'
+    };
+
+    // NOTIFICATION SYSTEM
+    function showNotification(message, type = 'info') {
+      const container = document.getElementById('notification-container');
+      const notification = document.createElement('div');
+      notification.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-slideIn ${
+        type === 'success' ? 'bg-emerald-500 text-white' :
+        type === 'error' ? 'bg-rose-500 text-white' :
+        type === 'warning' ? 'bg-amber-500 text-white' :
+        'bg-slate-900 text-white'
+      }`;
+      notification.textContent = message;
+      container.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateX(100%)';
+        notification.style.transition = 'all 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+      }, 3000);
+    }
+
+    // VIEW SWITCHING
+    function showPage(pageName) {
+      console.log('📍 Switching to:', pageName);
+      
+      // Hide all pages
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.add('hidden');
+      });
+      
+      // Show selected page
+      const targetPage = document.getElementById('page-' + pageName);
+      if (targetPage) {
+        targetPage.classList.remove('hidden');
+        
+        // Update page title
+        document.getElementById('page-title').textContent = pageTitles[pageName] || pageName;
+        
+        // Update nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          if (btn.getAttribute('data-page') === pageName) {
+            btn.classList.add('bg-brand-50', 'text-brand-700');
+            btn.classList.remove('text-slate-600');
+          } else {
+            btn.classList.remove('bg-brand-50', 'text-brand-700');
+            btn.classList.add('text-slate-600');
+          }
+        });
+        
+        // Render content if needed
+        if (pageName === 'chats') renderChats();
+        if (pageName === 'orders') renderOrders();
+        if (pageName === 'returns') renderReturns();
+      }
+    }
+
+    // RENDER CHAT LIST
+    function renderChats() {
+      const listEl = document.getElementById('chat-list');
+      listEl.innerHTML = '';
+      
+      chats.forEach(chat => {
+        const div = document.createElement('button');
+        div.className = 'w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-100 hover:bg-slate-50 transition';
+        div.innerHTML = `
+          <div class="relative">
+            <div class="h-11 w-11 rounded-full bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+              ${chat.avatar}
+            </div>
+            ${chat.unread ? `<span class="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-brand-500 text-white text-[10px] font-bold flex items-center justify-center">${chat.unread}</span>` : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-semibold text-sm text-slate-900 truncate">${chat.name}</span>
+              <span class="text-[11px] text-slate-500">${chat.time}</span>
+            </div>
+            <p class="text-xs text-slate-600 truncate">${chat.lastMessage}</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${chat.channel}</span>
+              ${chat.segment === 'VIP' ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">VIP</span>' : ''}
+            </div>
+          </div>
+        `;
+        div.onclick = () => openChat(chat.id);
+        listEl.appendChild(div);
+      });
+    }
+
+    // OPEN CHAT
+    function openChat(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      
+      activeChat = chat;
+      chat.unread = 0;
+      
+      document.getElementById('chat-customer-name').textContent = chat.name;
+      document.getElementById('chat-customer-meta').textContent = `${chat.channel} · ${chat.phone}`;
+      
+      document.getElementById('cust-orders').textContent = chat.orders;
+      document.getElementById('cust-spend').textContent = chat.spend;
+      document.getElementById('cust-segment').textContent = chat.segment;
+      
+      const threadEl = document.getElementById('chat-thread');
+      threadEl.innerHTML = '';
+      
+      chat.messages.forEach(msg => {
+        const bubble = document.createElement('div');
+        bubble.className = `flex mb-3 ${msg.from === 'customer' ? 'justify-start' : 'justify-end'} animate-fadeIn`;
+        bubble.innerHTML = `
+          <div class="max-w-[70%]">
+            <div class="px-4 py-2.5 rounded-2xl text-sm ${
+              msg.from === 'customer'
+                ? 'bg-white border border-slate-200 text-slate-800 shadow-sm'
+                : 'bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow-md'
+            }">
+              <p>${msg.text}</p>
+            </div>
+            <p class="mt-1 text-[10px] text-slate-400 ${msg.from === 'customer' ? 'text-left' : 'text-right'}">${msg.time}</p>
+          </div>
+        `;
+        threadEl.appendChild(bubble);
+      });
+      
+      renderChats();
+    }
+
+    // SEND MESSAGE
+    function sendMessage() {
+      if (!activeChat) return;
+      
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      
+      const msg = { from: 'agent', text: text, time: 'Just now' };
+      activeChat.messages.push(msg);
+      
+      input.value = '';
+      openChat(activeChat.id);
+      showNotification('Message sent successfully', 'success');
+    }
+
+    // RENDER ORDERS
+    function renderOrders() {
+      const tableEl = document.getElementById('orders-table');
+      tableEl.innerHTML = '';
+      
+      orders.forEach(order => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-4 px-5 text-sm font-medium text-slate-900">${order.id}</td>
+          <td class="py-4 px-5 text-sm text-slate-700">${order.customer}</td>
+          <td class="py-4 px-5 text-sm text-slate-600">${order.channel}</td>
+          <td class="py-4 px-5 text-sm font-semibold text-slate-900">${order.amount}</td>
+          <td class="py-4 px-5">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+              order.status === 'Confirmed' ? 'bg-emerald-50 text-emerald-700' :
+              order.status === 'Pending' ? 'bg-amber-50 text-amber-700' :
+              'bg-blue-50 text-blue-700'
+            }">${order.status}</span>
+          </td>
+        `;
+        tableEl.appendChild(tr);
+      });
+    }
+
+    // RENDER RETURNS
+    function renderReturns() {
+      const tableEl = document.getElementById('returns-table');
+      tableEl.innerHTML = '';
+      
+      returns.forEach(ret => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-4 px-5 text-sm font-medium text-slate-900">${ret.id}</td>
+          <td class="py-4 px-5 text-sm text-slate-700">${ret.orderId}</td>
+          <td class="py-4 px-5 text-sm text-slate-700">${ret.customer}</td>
+          <td class="py-4 px-5 text-sm text-slate-600">${ret.reason}</td>
+          <td class="py-4 px-5">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+              ret.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' :
+              ret.status === 'Rejected' ? 'bg-rose-50 text-rose-700' :
+              'bg-amber-50 text-amber-700'
+            }">${ret.status}</span>
+          </td>
+        `;
+        tableEl.appendChild(tr);
+      });
+    }
+
+    // INITIALIZE
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const page = this.getAttribute('data-page');
+        console.log('🖱️ Navigation clicked:', page);
+        showPage(page);
+      });
+    });
+
+    document.getElementById('chat-send').addEventListener('click', sendMessage);
+    document.getElementById('chat-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Show dashboard by default
+    showPage('dashboard');
+    
+    console.log('✅ BrandHub Premium loaded successfully!');
+    
+    // Welcome message
+    setTimeout(() => {
+      showNotification('Welcome to BrandHub Premium', 'success');
+    }, 500);
+  </script>
+
+</body>
+</html>

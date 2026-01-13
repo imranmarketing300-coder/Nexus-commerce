@@ -25,6 +25,8 @@ import FacebookInbox from "@/pages/facebook-inbox";
 import InstagramCommunity from "@/pages/instagram-community";
 import InstagramInbox from "@/pages/instagram-inbox";
 import SettingsPage from "@/pages/settings";
+import Analytics from "@/pages/analytics";
+import AnalyticsReports from "@/pages/analytics-reports";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -55,6 +57,23 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <Brands />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Analytics Routes (Tenant) */}
+      <Route path="/analytics">
+        <ProtectRoute>
+          <LayoutShell>
+            <Analytics />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/analytics/reports">
+        <ProtectRoute>
+          <LayoutShell>
+            <AnalyticsReports />
           </LayoutShell>
         </ProtectRoute>
       </Route>

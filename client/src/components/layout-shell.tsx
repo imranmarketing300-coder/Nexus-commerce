@@ -18,7 +18,8 @@ import {
   Gauge,
   FileText,
   Megaphone,
-  ShoppingBag
+  ShoppingBag,
+  BarChart3
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiShopify } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ function Sidebar({ currentPath, role, allowedChannels = [] }: SidebarProps) {
   const tenantNavItems = [
     { label: "Overview", icon: LayoutDashboard, href: "/" },
     { label: "Inbox", icon: MessageSquare, href: "/inbox" },
+    { label: "Analytics", icon: BarChart3, href: "/analytics" },
     { label: "Brands", icon: Store, href: "/brands" },
   ];
 

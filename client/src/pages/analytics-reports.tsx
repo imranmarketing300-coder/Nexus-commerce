@@ -1,0 +1,227 @@
+import { Link, useLocation } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { 
+  BarChart3,
+  FileText,
+  Download,
+  Calendar,
+  Users,
+  Truck,
+  Clock,
+  TrendingUp
+} from "lucide-react";
+
+export default function AnalyticsReports() {
+  const [location] = useLocation();
+
+  const tabs = [
+    { label: "Overview", href: "/analytics", icon: BarChart3 },
+    { label: "Reports", href: "/analytics/reports", icon: FileText },
+  ];
+
+  const reports = [
+    {
+      id: 1,
+      title: "Agent Performance Report",
+      description: "Detailed breakdown of response times, resolution rates, and CSAT scores by agent",
+      icon: Users,
+      lastGenerated: "2 hours ago",
+      type: "Weekly",
+    },
+    {
+      id: 2,
+      title: "Courier Performance Report",
+      description: "Delivery metrics, RTO rates, and on-time delivery percentages by courier",
+      icon: Truck,
+      lastGenerated: "1 day ago",
+      type: "Monthly",
+    },
+    {
+      id: 3,
+      title: "SLA Compliance Report",
+      description: "First response and resolution time compliance across all channels",
+      icon: Clock,
+      lastGenerated: "6 hours ago",
+      type: "Daily",
+    },
+    {
+      id: 4,
+      title: "Revenue Attribution Report",
+      description: "Revenue breakdown by channel, campaign source, and customer segment",
+      icon: TrendingUp,
+      lastGenerated: "3 hours ago",
+      type: "Weekly",
+    },
+  ];
+
+  return (
+    <div className="space-y-6 animate-enter" data-testid="page-analytics-reports">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold font-display">CX & Commerce Analytics</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Generate and download detailed performance reports
+          </p>
+        </div>
+        <div className="flex items-center gap-2 bg-secondary/50 rounded-lg p-1">
+          {tabs.map((tab) => (
+            <Link key={tab.href} href={tab.href}>
+              <div
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+                  location === tab.href
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+                data-testid={`tab-${tab.label.toLowerCase()}`}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Agent Performance Table */}
+      <Card className="border-border/50" data-testid="table-agent-performance">
+        <CardHeader className="pb-2 flex flex-row items-center justify-between gap-4">
+          <CardTitle className="text-base font-semibold">Agent Performance</CardTitle>
+          <Button variant="outline" size="sm" className="text-xs" data-testid="button-export-agent">
+            <Download className="w-3 h-3 mr-1" /> Export CSV
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left py-3 px-2 font-medium text-muted-foreground">Agent</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Conversations</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">First Response</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Resolution Time</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">CSAT</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">SLA Met</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border/50">
+                  <td className="py-3 px-2 font-medium">Neha</td>
+                  <td className="text-right py-3 px-2">78</td>
+                  <td className="text-right py-3 px-2 text-green-600">1m 42s</td>
+                  <td className="text-right py-3 px-2">14m 03s</td>
+                  <td className="text-right py-3 px-2 font-medium">4.7</td>
+                  <td className="text-right py-3 px-2 text-green-600 font-medium">98%</td>
+                </tr>
+                <tr className="border-b border-border/50">
+                  <td className="py-3 px-2 font-medium">Ali</td>
+                  <td className="text-right py-3 px-2">63</td>
+                  <td className="text-right py-3 px-2 text-amber-500">2m 08s</td>
+                  <td className="text-right py-3 px-2">18m 20s</td>
+                  <td className="text-right py-3 px-2 font-medium">4.4</td>
+                  <td className="text-right py-3 px-2 text-amber-500 font-medium">93%</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-2 font-medium">Sana</td>
+                  <td className="text-right py-3 px-2">54</td>
+                  <td className="text-right py-3 px-2 text-amber-500">2m 55s</td>
+                  <td className="text-right py-3 px-2">22m 10s</td>
+                  <td className="text-right py-3 px-2 font-medium">4.2</td>
+                  <td className="text-right py-3 px-2 text-amber-500 font-medium">90%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Courier Performance Table */}
+      <Card className="border-border/50" data-testid="table-courier-performance">
+        <CardHeader className="pb-2 flex flex-row items-center justify-between gap-4">
+          <CardTitle className="text-base font-semibold">Courier / Shipper Performance</CardTitle>
+          <Button variant="outline" size="sm" className="text-xs" data-testid="button-export-courier">
+            <Download className="w-3 h-3 mr-1" /> Export CSV
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left py-3 px-2 font-medium text-muted-foreground">Courier</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Orders</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Delivered</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">RTO %</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">Avg Days</th>
+                  <th className="text-right py-3 px-2 font-medium text-muted-foreground">On-Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border/50">
+                  <td className="py-3 px-2 font-medium">PostEx</td>
+                  <td className="text-right py-3 px-2">410</td>
+                  <td className="text-right py-3 px-2">368</td>
+                  <td className="text-right py-3 px-2 text-green-600">7.3%</td>
+                  <td className="text-right py-3 px-2">2.8</td>
+                  <td className="text-right py-3 px-2 text-green-600 font-medium">94%</td>
+                </tr>
+                <tr className="border-b border-border/50">
+                  <td className="py-3 px-2 font-medium">Leopards</td>
+                  <td className="text-right py-3 px-2">290</td>
+                  <td className="text-right py-3 px-2">249</td>
+                  <td className="text-right py-3 px-2 text-red-500">10.9%</td>
+                  <td className="text-right py-3 px-2">3.4</td>
+                  <td className="text-right py-3 px-2 text-amber-500 font-medium">88%</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-2 font-medium">Trax</td>
+                  <td className="text-right py-3 px-2">160</td>
+                  <td className="text-right py-3 px-2">147</td>
+                  <td className="text-right py-3 px-2 text-amber-500">8.1%</td>
+                  <td className="text-right py-3 px-2">3.1</td>
+                  <td className="text-right py-3 px-2 text-green-600 font-medium">92%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Available Reports */}
+      <div>
+        <h2 className="text-lg font-semibold mb-4">Available Reports</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {reports.map((report) => (
+            <Card key={report.id} className="border-border/50 hover-elevate cursor-pointer" data-testid={`report-card-${report.id}`}>
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <report.icon className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <h3 className="font-semibold text-sm">{report.title}</h3>
+                      <Badge variant="secondary" className="text-[10px] shrink-0">{report.type}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{report.description}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" /> Last generated {report.lastGenerated}
+                      </span>
+                      <Button variant="outline" size="sm" className="h-6 text-[10px] px-2">
+                        <Download className="w-3 h-3 mr-1" /> Download
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

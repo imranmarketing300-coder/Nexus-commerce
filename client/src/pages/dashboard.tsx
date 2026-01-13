@@ -182,7 +182,7 @@ export default function Dashboard() {
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {whatsappCards.map((card, i) => (
-              <Link key={i} href={card.href}>
+              <Link key={i} href={card.href} data-testid={`link-whatsapp-${card.title.toLowerCase()}`}>
                 <Card className="hover:shadow-md transition-all duration-200 cursor-pointer hover:border-green-300 dark:hover:border-green-700" data-testid={`card-whatsapp-${card.title.toLowerCase()}`}>
                   <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -296,7 +296,7 @@ export default function Dashboard() {
             <CardTitle>Recent Conversations</CardTitle>
             <CardDescription>Latest customer interactions</CardDescription>
           </div>
-          <Link href="/inbox">
+          <Link href="/inbox" data-testid="link-view-all-inbox">
             <Button variant="outline" size="sm" data-testid="button-view-all-conversations">
               View All
               <ChevronRight className="h-4 w-4 ml-1" />
@@ -328,7 +328,7 @@ export default function Dashboard() {
                         <span>Just now</span>
                       </div>
                     </div>
-                    <Link href={`/inbox?conversation=${conv.id}`}>
+                    <Link href={`/inbox?conversation=${conv.id}`} data-testid={`link-conversation-${conv.id}`}>
                       <Button variant="ghost" size="sm" data-testid={`button-view-conversation-${conv.id}`}>
                         <ChevronRight className="h-4 w-4" />
                       </Button>

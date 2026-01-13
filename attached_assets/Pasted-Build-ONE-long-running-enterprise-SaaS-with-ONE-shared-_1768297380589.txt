@@ -1,0 +1,116 @@
+Build ONE long-running, enterprise SaaS with ONE shared backend and TWO separate apps.
+
+DO NOT reset context.
+DO NOT simplify.
+DO NOT downgrade Founder authority.
+This prompt is the permanent source of truth.
+
+SYSTEM STRUCTURE:
+- One shared backend (API-first, multi-tenant, tenant-isolated)
+- App 1: Founder Backend (Master Control Plane)
+- App 2: Customer App (Operational Portal)
+
+The Founder Backend controls EVERYTHING.
+Customers must not do heavy technical setup.
+
+--------------------------------
+SHARED BACKEND (CORE)
+--------------------------------
+- Multi-tenant architecture
+- Tenants can have multiple brands
+- Strict tenant data isolation
+- Users, roles, permissions (RBAC)
+- Roles:
+  Founder Super Admin (absolute, irreversible)
+  Platform Admin
+  Tenant Admin
+  Brand Admin
+  Agent
+  Analyst (read-only)
+- JWT authentication + refresh tokens
+- Realtime messaging (WebSockets)
+- Event-based analytics
+- Immutable audit logs
+
+--------------------------------
+FOUNDER BACKEND APP (CONTROL PLANE)
+--------------------------------
+Only Founder / internal platform admins can access.
+
+FOUNDER BACKEND MUST INCLUDE:
+
+1) TENANT & BRAND CONTROL
+- Create, edit, suspend tenants
+- Create, edit, suspend brands
+- Assign plans, limits, and features
+- Enable/disable messaging per tenant or brand
+- Emergency kill switches
+
+2) INTEGRATIONS HUB (ONE-TIME SETUP BY FOUNDER)
+Founder manages integrations centrally so customers do not configure APIs.
+
+Integrations available in Founder Backend:
+- WhatsApp Business API
+- Facebook Messenger API
+- Instagram DM API
+- Email (SMTP)
+- Webhooks
+- Shopify
+- Any future integrations (plug-and-play)
+
+Capabilities:
+- One-time API connection by Founder
+- Secure credential vault & rotation
+- Toggle integration access per tenant/brand
+- Integration health, error logs, retries
+- Prevent customer-side misconfiguration
+
+3) GLOBAL TEMPLATE & AUTOMATION GOVERNANCE
+- Create and approve WhatsApp templates
+- Lock global templates (read-only)
+- Control automation depth, rate, triggers
+- Disable abusive automations platform-wide
+
+4) USER, ROLE & ACCESS GOVERNANCE
+- Global role management
+- Override any permission
+- Force logout users
+- View access matrix per tenant/brand
+
+5) ONE-CLICK IMPERSONATION
+- Founder can one-click login into:
+  Tenant Admin view
+  Brand Admin view
+  Agent view
+- Full session mirroring
+- No password sharing
+- Every impersonation is audit logged
+
+6) BILLING, INVOICING & AUTO EMAILS (CRITICAL)
+- Pricing plans and usage limits
+- Auto usage tracking (messages, agents, brands)
+- Automatic invoice generation
+- Billing cycles (monthly / yearly)
+- Auto email invoices to brands
+- Email reminders before due date
+- Email alerts on overdue invoices
+- Suspend services automatically on non-payment
+- Founder override for billing exceptions
+
+7) PLATFORM-WIDE ANALYTICS & MONITORING
+- Tenants, brands, active users
+- Message volume by channel
+- Revenue assisted by chat
+- Automation usage
+- Integration failures
+- System health & latency
+
+8) SECURITY & COMPLIANCE
+- Immutable audit logs
+- Integration change history
+- Billing & access change history
+- Emergency platform lockdown
+- Founder-only security overrides
+
+Founder Backend is ADMIN-FIRST.
+It is NOT chat-focused.

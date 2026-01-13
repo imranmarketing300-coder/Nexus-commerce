@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertUserSchema, insertTenantSchema, insertBrandSchema, insertConversationSchema, insertMessageSchema, users, tenants, brands, conversations, messages, ROLES } from './schema';
+import { insertUserSchema, insertTenantSchema, insertBrandSchema, insertConversationSchema, insertMessageSchema, insertIntegrationSchema, insertInvoiceSchema, users, tenants, brands, conversations, messages, integrations, invoices, ROLES } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -80,6 +80,50 @@ export const api = {
         },
       }
     },
+    integrations: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/integrations',
+        responses: {
+          200: z.array(z.custom<typeof integrations.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/integrations',
+        input: insertIntegrationSchema,
+        responses: {
+          201: z.custom<typeof integrations.$inferSelect>(),
+        },
+      },
+      updateStatus: {
+        method: 'PATCH' as const,
+        path: '/api/admin/integrations/:id/status',
+        input: z.object({ status: z.enum(['active', 'disabled']) }),
+        responses: {
+          200: z.custom<typeof integrations.$inferSelect>(),
+        },
+      }
+    },
+    billing: {
+      invoices: {
+        list: {
+          method: 'GET' as const,
+          path: '/api/admin/billing/invoices',
+          responses: {
+            200: z.array(z.custom<typeof invoices.$inferSelect>()),
+          },
+        },
+        create: {
+          method: 'POST' as const,
+          path: '/api/admin/billing/invoices',
+          input: insertInvoiceSchema,
+          responses: {
+            201: z.custom<typeof invoices.$inferSelect>(),
+          },
+        }
+      }
+    }
   },
   brands: {
     list: {

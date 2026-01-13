@@ -1,0 +1,89 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "sans-serif",
+      "count": 103
+    },
+    {
+      "family": "General Sans",
+      "count": 98
+    },
+    {
+      "family": "Arial",
+      "count": 98
+    },
+    {
+      "family": "Inter",
+      "count": 5
+    }
+  ],
+  "colors": {
+    "primary": "#00916E",
+    "accent": "#FFEC97",
+    "background": "#FFFFFF",
+    "textPrimary": "#111111",
+    "link": "#FFEC97"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "General Sans",
+      "heading": "General Sans"
+    },
+    "fontStacks": {
+      "body": [
+        "General Sans",
+        "Arial",
+        "sans-serif"
+      ],
+      "heading": [
+        "General Sans",
+        "Arial",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Inter",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "46px",
+      "h2": "32px",
+      "body": "14px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "10px"
+  },
+  "components": {},
+  "images": {
+    "logo": "File saved at: attached_assets/logo.svg",
+    "favicon": "File saved at: attached_assets/favicon.ico",
+    "ogImage": "File saved at: attached_assets/ogImage.png"
+  },
+  "__framework_hints": [],
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Strong indicators: header logo linking to homepage, header location, visible, src contains logo, reasonable size. Score: 95 (clear winner by 65 points)",
+    "confidence": 0.9
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "confidence": 0
+  },
+  "confidence": {
+    "buttons": 0,
+    "colors": 0,
+    "overall": 0
+  }
+}

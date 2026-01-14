@@ -9,14 +9,15 @@ import { SiShopify } from "react-icons/si";
 import { useState } from "react";
 
 type Order = {
-  id: string;
-  orderNumber: string;
+  id: number;
+  externalOrderId: string | null;
   customerName: string;
-  customerEmail: string;
-  totalPrice: string;
-  currency: string;
-  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
-  items: { name: string; quantity: number; price: string }[];
+  customerEmail: string | null;
+  customerPhone: string | null;
+  amount: string;
+  currency: string | null;
+  status: string;
+  paymentStatus: string;
   createdAt: string;
 };
 
@@ -40,15 +41,15 @@ export default function ShopifyOrders() {
   const filteredOrders = orders?.filter((order) => {
     const matchesSearch = 
       order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.customerEmail.toLowerCase().includes(searchQuery.toLowerCase());
+      (order.externalOrderId || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (order.customerEmail || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "all" || order.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
   const totalRevenue = orders?.reduce((sum, order) => {
-    if (order.status !== 'cancelled' && order.status !== 'refunded') {
-      return sum + parseFloat(order.totalPrice);
+    if (order.status !== 'cancelled') {
+      return sum + parseFloat(order.amount || "0");
     }
     return sum;
   }, 0) || 0;
@@ -150,7 +151,9 @@ export default function ShopifyOrders() {
           ) : (
             <div className="space-y-4">
               {filteredOrders?.map((order) => {
-                const StatusIcon = statusConfig[order.status].icon;
+                const status = order.status as keyof typeof statusConfig;
+                const config = statusConfig[status] || statusConfig.pending;
+                const StatusIcon = config.icon;
                 return (
                   <div 
                     key={order.id} 
@@ -162,21 +165,26 @@ export default function ShopifyOrders() {
                         <Package className="w-5 h-5 text-muted-foreground" />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold">{order.orderNumber}</span>
-                          <Badge className={statusConfig[order.status].color} variant="secondary">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold">#{order.externalOrderId || order.id}</span>
+                          <Badge className={config.color} variant="secondary">
                             <StatusIcon className="w-3 h-3 mr-1" />
-                            {statusConfig[order.status].label}
+                            {config.label}
+                          </Badge>
+                          <Badge variant="outline" className="text-xs">
+                            {order.paymentStatus}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">{order.customerName} - {order.customerEmail}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}
+                        <p className="text-sm text-muted-foreground truncate">
+                          {order.customerName}{order.customerEmail ? ` - ${order.customerEmail}` : ""}
                         </p>
+                        {order.customerPhone && (
+                          <p className="text-xs text-muted-foreground">{order.customerPhone}</p>
+                        )}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-bold text-lg">${order.totalPrice}</div>
+                      <div className="font-bold text-lg">${parseFloat(order.amount || "0").toFixed(2)}</div>
                       <div className="text-xs text-muted-foreground">
                         {new Date(order.createdAt).toLocaleDateString()}
                       </div>

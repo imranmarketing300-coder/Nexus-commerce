@@ -240,6 +240,8 @@ export const orders = pgTable("orders", {
   courierName: text("courier_name"), // 'PostEx', 'Leopards', 'Trax', etc.
   deliveryDays: integer("delivery_days"),
   isOnTime: boolean("is_on_time"),
+  notes: text("notes"), // Internal notes that sync to Shopify order notes
+  tags: text("tags").array(), // Tags that sync to Shopify order tags
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

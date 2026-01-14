@@ -90,7 +90,9 @@ export interface IStorage {
   getCourierPerformance(tenantId: number): Promise<any[]>;
   getCsatDistribution(tenantId: number): Promise<{ rating: number; count: number }[]>;
   getOrders(tenantId: number, brandId?: number): Promise<Order[]>;
+  getOrder(id: number, tenantId: number): Promise<Order | undefined>;
   createOrder(order: typeof orders.$inferInsert): Promise<Order>;
+  updateOrder(id: number, tenantId: number, data: Partial<typeof orders.$inferInsert>): Promise<Order | undefined>;
   upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[], brandId?: number): Promise<number>;
 
   // Platform-wide admin stats
@@ -602,9 +604,22 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(orders).where(eq(orders.tenantId, tenantId)).orderBy(desc(orders.createdAt));
   }
 
+  async getOrder(id: number, tenantId: number): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(and(eq(orders.id, id), eq(orders.tenantId, tenantId)));
+    return order;
+  }
+
   async createOrder(order: typeof orders.$inferInsert): Promise<Order> {
     const [newOrder] = await db.insert(orders).values(order).returning();
     return newOrder;
+  }
+
+  async updateOrder(id: number, tenantId: number, data: Partial<typeof orders.$inferInsert>): Promise<Order | undefined> {
+    const [updated] = await db.update(orders)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(orders.id, id), eq(orders.tenantId, tenantId)))
+      .returning();
+    return updated;
   }
 
   async upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[], brandId?: number): Promise<number> {

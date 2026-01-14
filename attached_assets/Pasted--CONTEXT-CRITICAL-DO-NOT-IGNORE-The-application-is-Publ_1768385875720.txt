@@ -1,0 +1,259 @@
+🔴 CONTEXT (CRITICAL – DO NOT IGNORE)
+
+The application is:
+
+Published
+
+Founder backend completed
+
+Tenant dashboard implemented
+
+Currently showing sample / seeded / mock data
+
+This task is to transition the app from DEMO → REAL PRODUCTION MODE.
+
+❌ No mock data
+❌ No hardcoded metrics
+❌ No fake charts
+❌ No seeded demo tenants
+
+✅ Real database
+✅ Real API responses
+✅ Real integrations
+✅ Real events only
+
+🎯 PRIMARY OBJECTIVE
+
+Make the app behave like a real operational SaaS where:
+
+Metrics appear only if data exists
+
+Dashboards start empty for new tenants
+
+Data is populated only by real activity
+
+All APIs & integrations are live and enforced
+
+🧹 STEP 1: REMOVE ALL SAMPLE / DEMO DATA (MANDATORY)
+Identify & REMOVE:
+
+Seed scripts
+
+Demo tenants
+
+Fake users
+
+Hardcoded counts (e.g. return 27)
+
+Placeholder charts
+
+Mock API responses
+
+if (demo) logic
+
+Static JSON files used for UI
+
+Rules:
+
+Dashboards MUST show:
+
+0
+
+—
+
+or “No data yet”
+until real data is generated
+
+❌ Never auto-fill numbers
+❌ Never simulate activity
+
+🧠 STEP 2: REAL DATA FLOW ONLY
+Founder Dashboard
+
+Metrics must come from:
+
+Aggregated tenant tables
+
+Real usage logs
+
+Real billing records
+
+Real AI usage counters
+
+If no tenants exist:
+➡️ Show empty state
+➡️ No fake MRR
+➡️ No fake alerts
+
+Tenant Dashboard
+
+Metrics must come from:
+
+Real conversations
+
+Real WhatsApp messages
+
+Real agents
+
+Real tickets
+
+Real templates usage
+
+New tenant experience:
+
+Fresh tenant → Empty dashboard → Data grows naturally
+
+🔌 STEP 3: MAKE ALL INTEGRATIONS REAL
+WhatsApp Business API
+
+Use real credentials
+
+Validate:
+
+Webhooks
+
+Incoming messages
+
+Outgoing messages
+
+Template sync
+
+Do NOT mock WhatsApp responses
+
+If WhatsApp not connected:
+➡️ Block WhatsApp features
+➡️ Show “Not Connected” state
+
+Other Integrations (if enabled)
+
+Instagram
+
+Facebook
+
+Shopify
+
+Payment provider (Stripe)
+
+Each integration must:
+
+Have real tokens
+
+Have connection status
+
+Fail gracefully if disconnected
+
+📊 STEP 4: METRICS & REPORTS (REAL ONLY)
+
+Fix all charts to:
+
+Query live DB tables
+
+Respect date ranges
+
+Respect tenant isolation
+
+If no data:
+
+Show empty charts
+
+Show “No activity yet”
+
+❌ Do NOT auto-generate bars
+❌ Do NOT backfill fake history
+
+🧾 STEP 5: BILLING & LIMITS (REAL ENFORCEMENT)
+
+Connect to real billing provider
+
+Enforce:
+
+Plan limits
+
+Message caps
+
+AI usage caps
+
+Disable features when limits exceeded
+
+Founder actions must:
+
+Immediately affect tenants
+
+Persist across sessions
+
+Log to audit logs
+
+🔐 STEP 6: SECURITY & ISOLATION (NO LEAKS)
+
+Verify:
+
+One tenant cannot see another tenant’s data
+
+Founder sees aggregates only
+
+Agents see only assigned tickets
+
+No shared sample IDs across tenants
+
+🧪 STEP 7: LIVE SMOKE TESTS (MANDATORY)
+
+Run these real tests:
+
+Create new tenant (no demo data)
+
+Login as tenant admin → empty dashboard
+
+Connect WhatsApp Business API
+
+Receive real WhatsApp message
+
+Reply via inbox
+
+See metrics update live
+
+Send approved WhatsApp template
+
+See reports populate
+
+Founder sees updated platform metrics
+
+If any step fails:
+➡️ Fix logic
+➡️ Retry
+➡️ Do NOT bypass
+
+🧼 STEP 8: REMOVE “TEST MODE” COMPLETELY
+
+Search and REMOVE:
+
+test
+
+mock
+
+sample
+
+demo
+
+faker
+
+seed
+
+Unless explicitly required for unit tests only.
+
+Production ≠ testing.
+
+✅ FINAL ACCEPTANCE CRITERIA (NON-NEGOTIABLE)
+
+Do NOT mark complete unless:
+
+App runs with zero fake data
+
+New tenants start with empty dashboards
+
+Data appears only via real actions
+
+All integrations are live or correctly blocked
+
+Founder dashboard reflects real platform state
+
+System behaves like a real business product

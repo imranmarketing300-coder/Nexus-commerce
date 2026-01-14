@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, orders, csatRatings, agentStats, dailyAnalytics, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage, type Order, type CsatRating, type AgentStat, type DailyAnalytic } from "@shared/schema";
+import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, orders, csatRatings, agentStats, dailyAnalytics, courierAccounts, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage, type Order, type CsatRating, type AgentStat, type DailyAnalytic, type CourierAccount } from "@shared/schema";
 import { eq, sql, and, desc, gte, lte } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -99,6 +99,13 @@ export interface IStorage {
   getUsersByTenant(tenantId: number): Promise<User[]>;
   getTenantActivityLogs(tenantId: number): Promise<AuditLog[]>;
   getTenantStats(tenantId: number): Promise<{ conversations: number; users: number; aiTokens: number }>;
+
+  // Courier Accounts
+  getCourierAccounts(tenantId: number): Promise<CourierAccount[]>;
+  getCourierAccount(id: number, tenantId: number): Promise<CourierAccount | undefined>;
+  createCourierAccount(account: typeof courierAccounts.$inferInsert): Promise<CourierAccount>;
+  updateCourierAccount(id: number, tenantId: number, data: Partial<typeof courierAccounts.$inferInsert>): Promise<CourierAccount | undefined>;
+  deleteCourierAccount(id: number, tenantId: number): Promise<boolean>;
   
   sessionStore: session.Store;
 }
@@ -601,6 +608,34 @@ export class DatabaseStorage implements IStorage {
       users: tenantUsers.length,
       aiTokens: 0,
     };
+  }
+
+  // Courier Account Methods
+  async getCourierAccounts(tenantId: number): Promise<CourierAccount[]> {
+    return db.select().from(courierAccounts).where(eq(courierAccounts.tenantId, tenantId)).orderBy(desc(courierAccounts.createdAt));
+  }
+
+  async getCourierAccount(id: number, tenantId: number): Promise<CourierAccount | undefined> {
+    const [account] = await db.select().from(courierAccounts).where(and(eq(courierAccounts.id, id), eq(courierAccounts.tenantId, tenantId)));
+    return account;
+  }
+
+  async createCourierAccount(account: typeof courierAccounts.$inferInsert): Promise<CourierAccount> {
+    const [newAccount] = await db.insert(courierAccounts).values(account).returning();
+    return newAccount;
+  }
+
+  async updateCourierAccount(id: number, tenantId: number, data: Partial<typeof courierAccounts.$inferInsert>): Promise<CourierAccount | undefined> {
+    const [updated] = await db.update(courierAccounts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(courierAccounts.id, id), eq(courierAccounts.tenantId, tenantId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteCourierAccount(id: number, tenantId: number): Promise<boolean> {
+    const result = await db.delete(courierAccounts).where(and(eq(courierAccounts.id, id), eq(courierAccounts.tenantId, tenantId)));
+    return true;
   }
 }
 

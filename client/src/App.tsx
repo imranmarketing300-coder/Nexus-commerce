@@ -27,6 +27,7 @@ import InstagramInbox from "@/pages/instagram-inbox";
 import SettingsPage from "@/pages/settings";
 import Analytics from "@/pages/analytics";
 import AnalyticsReports from "@/pages/analytics-reports";
+import CourierAccounts from "@/pages/courier-accounts";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -143,6 +144,15 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <SettingsPage />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      {/* Courier Accounts (Tenant) */}
+      <Route path="/courier-accounts">
+        <ProtectRoute>
+          <LayoutShell>
+            <CourierAccounts />
           </LayoutShell>
         </ProtectRoute>
       </Route>

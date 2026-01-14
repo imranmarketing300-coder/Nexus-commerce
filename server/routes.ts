@@ -9,7 +9,7 @@ import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { ROLES, type User, CHANNELS, channelsList, invoices } from "@shared/schema";
+import { ROLES, type User, CHANNELS, channelsList, invoices, insertCourierAccountSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 declare global {
@@ -743,6 +743,61 @@ export async function registerRoutes(
     const tenantId = parseInt(req.params.id);
     const stats = await storage.getTenantStats(tenantId);
     res.json(stats);
+  });
+
+  // === COURIER ACCOUNTS (Tenant-facing) ===
+  // Get all courier accounts for current tenant
+  app.get("/api/courier-accounts", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const accounts = await storage.getCourierAccounts(req.user.tenantId);
+    res.json(accounts);
+  });
+
+  // Get single courier account
+  app.get("/api/courier-accounts/:id", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    const account = await storage.getCourierAccount(parseInt(req.params.id), req.user.tenantId);
+    if (!account) return res.status(404).json({ message: "Courier account not found" });
+    res.json(account);
+  });
+
+  // Create courier account with validation
+  app.post("/api/courier-accounts", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const validationResult = insertCourierAccountSchema.safeParse({ ...req.body, tenantId: req.user.tenantId });
+    if (!validationResult.success) {
+      return res.status(400).json({ message: "Invalid data", errors: validationResult.error.errors });
+    }
+    
+    const account = await storage.createCourierAccount(validationResult.data);
+    res.json(account);
+  });
+
+  // Update courier account with validation
+  app.patch("/api/courier-accounts/:id", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const existing = await storage.getCourierAccount(parseInt(req.params.id), req.user.tenantId);
+    if (!existing) return res.status(404).json({ message: "Courier account not found" });
+    
+    // Strip tenantId and id from update payload to prevent cross-tenant hijacking
+    const { tenantId, id, ...safeUpdateData } = req.body;
+    
+    const account = await storage.updateCourierAccount(parseInt(req.params.id), req.user.tenantId, safeUpdateData);
+    if (!account) return res.status(404).json({ message: "Courier account not found" });
+    res.json(account);
+  });
+
+  // Delete courier account with validation
+  app.delete("/api/courier-accounts/:id", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const existing = await storage.getCourierAccount(parseInt(req.params.id), req.user.tenantId);
+    if (!existing) return res.status(404).json({ message: "Courier account not found" });
+    
+    await storage.deleteCourierAccount(parseInt(req.params.id), req.user.tenantId);
+    res.json({ success: true });
   });
 
   return httpServer;

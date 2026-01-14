@@ -19,7 +19,8 @@ import {
   FileText,
   Megaphone,
   ShoppingBag,
-  BarChart3
+  BarChart3,
+  Truck
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiShopify } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -231,6 +232,17 @@ function Sidebar({ currentPath, role, allowedChannels = [] }: SidebarProps) {
             <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               System
             </div>
+            <Link href="/courier-accounts">
+              <div className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer",
+                currentPath === "/courier-accounts" 
+                  ? "bg-secondary text-foreground" 
+                  : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+              )} data-testid="nav-courier-accounts">
+                <Truck className="w-4 h-4" />
+                Courier Accounts
+              </div>
+            </Link>
             <Link href="/settings">
               <div className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer",

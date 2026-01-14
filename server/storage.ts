@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, orders, csatRatings, agentStats, dailyAnalytics, courierAccounts, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage, type Order, type CsatRating, type AgentStat, type DailyAnalytic, type CourierAccount } from "@shared/schema";
+import { users, tenants, brands, conversations, messages, auditLogs, integrations, invoices, whatsappTemplates, whatsappCampaigns, campaignSegments, subscriberOptIns, whatsappUsage, orders, csatRatings, agentStats, dailyAnalytics, courierAccounts, customers, type User, type InsertUser, type Tenant, type Brand, type Conversation, type Message, type AuditLog, type Integration, type Invoice, type WhatsappTemplate, type WhatsappCampaign, type CampaignSegment, type SubscriberOptIn, type WhatsappUsage, type Order, type CsatRating, type AgentStat, type DailyAnalytic, type CourierAccount, type Customer } from "@shared/schema";
 import { eq, sql, and, desc, gte, lte } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -113,6 +113,12 @@ export interface IStorage {
   getIntegrationById(id: number, tenantId: number): Promise<Integration | undefined>;
   updateIntegrationConfigByTenant(id: number, tenantId: number, config: any): Promise<Integration | undefined>;
   deleteIntegration(id: number, tenantId: number): Promise<boolean>;
+
+  // Customer Management
+  getCustomers(tenantId: number, brandId?: number): Promise<Customer[]>;
+  getCustomer(id: number, tenantId: number): Promise<Customer | undefined>;
+  getCustomerByExternalId(tenantId: number, externalId: string, source: string): Promise<Customer | undefined>;
+  upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[]): Promise<number>;
   
   sessionStore: session.Store;
 }
@@ -691,6 +697,53 @@ export class DatabaseStorage implements IStorage {
   async deleteCourierAccount(id: number, tenantId: number): Promise<boolean> {
     const result = await db.delete(courierAccounts).where(and(eq(courierAccounts.id, id), eq(courierAccounts.tenantId, tenantId)));
     return true;
+  }
+
+  // Customer Methods
+  async getCustomers(tenantId: number, brandId?: number): Promise<Customer[]> {
+    if (brandId) {
+      return db.select().from(customers).where(and(eq(customers.tenantId, tenantId), eq(customers.brandId, brandId))).orderBy(desc(customers.createdAt));
+    }
+    return db.select().from(customers).where(eq(customers.tenantId, tenantId)).orderBy(desc(customers.createdAt));
+  }
+
+  async getCustomer(id: number, tenantId: number): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
+    return customer;
+  }
+
+  async getCustomerByExternalId(tenantId: number, externalId: string, source: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(and(
+      eq(customers.tenantId, tenantId),
+      eq(customers.externalCustomerId, externalId),
+      eq(customers.source, source)
+    ));
+    return customer;
+  }
+
+  async upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[]): Promise<number> {
+    if (customersList.length === 0) return 0;
+    
+    let insertedCount = 0;
+    for (const customer of customersList) {
+      const existing = await this.getCustomerByExternalId(tenantId, customer.externalCustomerId || "", "shopify");
+      
+      if (existing) {
+        // Update existing customer
+        await db.update(customers)
+          .set({ 
+            ...customer, 
+            tenantId, 
+            updatedAt: new Date() 
+          })
+          .where(eq(customers.id, existing.id));
+      } else {
+        // Insert new customer
+        await db.insert(customers).values({ ...customer, tenantId });
+        insertedCount++;
+      }
+    }
+    return insertedCount;
   }
 }
 

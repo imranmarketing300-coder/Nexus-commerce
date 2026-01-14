@@ -199,14 +199,22 @@ export async function registerRoutes(
   });
 
   app.post(api.admin.tenants.create.path, requireSuperAdmin, async (req, res) => {
-    const input = api.admin.tenants.create.input.parse(req.body);
-    const tenant = await storage.createTenant({
-      name: input.name,
-      slug: input.slug,
-      plan: input.plan,
-      status: input.status,
-    });
-    res.status(201).json(tenant);
+    try {
+      const input = api.admin.tenants.create.input.parse(req.body);
+      const tenant = await storage.createTenant({
+        name: input.name,
+        slug: input.slug,
+        plan: input.plan || "free",
+        status: input.status || "active",
+      });
+      res.status(201).json(tenant);
+    } catch (err: any) {
+      console.error("Create tenant error:", err);
+      if (err.code === "23505") {
+        return res.status(400).json({ error: "A tenant with this slug already exists" });
+      }
+      res.status(500).json({ error: "Failed to create tenant" });
+    }
   });
 
   const tenantStatusSchema = z.object({ status: z.enum(["trial", "active", "suspended"]) });

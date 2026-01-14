@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { db } from "./db";
+import { db, testConnection } from "./db";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import passport from "passport";
@@ -44,6 +44,10 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Test database connection on startup
+  console.log("Testing database connection...");
+  await testConnection();
+
   // === AUTH SETUP ===
   app.use(session({
     store: storage.sessionStore,

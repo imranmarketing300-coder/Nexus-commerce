@@ -239,6 +239,34 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// === CUSTOMERS (per brand/tenant) ===
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
+  externalCustomerId: text("external_customer_id"), // Shopify customer ID
+  source: text("source").default("shopify").notNull(), // 'shopify', 'whatsapp', 'facebook', 'instagram', 'manual'
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  email: text("email"),
+  phone: text("phone"),
+  address1: text("address1"),
+  address2: text("address2"),
+  city: text("city"),
+  province: text("province"),
+  country: text("country"),
+  zip: text("zip"),
+  totalOrders: integer("total_orders").default(0),
+  totalSpent: numeric("total_spent", { precision: 12, scale: 2 }).default("0"),
+  currency: text("currency").default("USD"),
+  acceptsMarketing: boolean("accepts_marketing").default(false),
+  tags: text("tags"), // comma-separated tags
+  note: text("note"),
+  lastOrderAt: timestamp("last_order_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // === COURIER ACCOUNTS ===
 export const courierAccounts = pgTable("courier_accounts", {
   id: serial("id").primaryKey(),
@@ -358,6 +386,7 @@ export const insertCsatRatingSchema = createInsertSchema(csatRatings).omit({ id:
 export const insertAgentStatsSchema = createInsertSchema(agentStats).omit({ id: true, createdAt: true });
 export const insertDailyAnalyticsSchema = createInsertSchema(dailyAnalytics).omit({ id: true, createdAt: true });
 export const insertCourierAccountSchema = createInsertSchema(courierAccounts).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true, updatedAt: true });
 
 // === TYPES ===
 export type User = typeof users.$inferSelect;
@@ -380,3 +409,5 @@ export type AgentStat = typeof agentStats.$inferSelect;
 export type DailyAnalytic = typeof dailyAnalytics.$inferSelect;
 export type CourierAccount = typeof courierAccounts.$inferSelect;
 export type InsertCourierAccount = z.infer<typeof insertCourierAccountSchema>;
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;

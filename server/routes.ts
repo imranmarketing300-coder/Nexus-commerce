@@ -349,21 +349,13 @@ export async function registerRoutes(
     try {
       if (!req.user?.tenantId) return res.json([]);
       
-      const shopifyIntegrations = await storage.getIntegrations(req.user.tenantId);
-      const shopifyIntegration = shopifyIntegrations.find(i => i.type === "shopify" && i.status === "active");
-
-      if (shopifyIntegration && shopifyIntegration.config.accessToken && shopifyIntegration.config.shopDomain) {
-        try {
-          // Real Shopify API integration - requires SHOPIFY_ACCESS_TOKEN secret
-          // When configured, this will fetch real orders from the connected store
-        } catch (err) {
-          console.error("Shopify API Error:", err);
-        }
-      }
-
-      // Return empty array - no orders until Shopify is connected
-      res.json([]);
+      // Fetch Shopify orders from database (synced from Shopify API)
+      const allOrders = await storage.getOrders(req.user.tenantId);
+      const shopifyOrders = allOrders.filter(order => order.channel === "shopify");
+      
+      res.json(shopifyOrders);
     } catch (err) {
+      console.error("Error fetching Shopify orders:", err);
       res.status(500).json({ error: "Failed to fetch orders" });
     }
   });

@@ -292,7 +292,7 @@ export function LayoutShell({ children }: { children: ReactNode }) {
       <main className="flex-1 h-full overflow-y-auto relative">
         <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border px-8 py-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold font-display capitalize">
-            {location === "/" ? "Dashboard" : location.split("/")[1]}
+            {location === "/" ? "Dashboard" : location.split("/")[1].replace(/-/g, " ")}
           </h2>
           <div className="flex items-center gap-4">
             <div className="flex flex-col items-end">

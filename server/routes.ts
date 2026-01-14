@@ -890,6 +890,78 @@ export async function registerRoutes(
     }
   }
 
+  // Helper function to fetch customers from Shopify
+  async function fetchShopifyCustomers(shopDomain: string, accessToken: string, tenantId: number): Promise<number> {
+    try {
+      let allCustomers: any[] = [];
+      let pageInfo: string | null = null;
+      const limit = 250;
+      
+      // Fetch up to 2 pages (500 customers max)
+      for (let page = 0; page < 2 && allCustomers.length < 500; page++) {
+        let url = `https://${shopDomain}/admin/api/2024-01/customers.json?limit=${limit}`;
+        if (pageInfo) {
+          url = `https://${shopDomain}/admin/api/2024-01/customers.json?limit=${limit}&page_info=${pageInfo}`;
+        }
+        
+        const response = await fetch(url, {
+          headers: {
+            "X-Shopify-Access-Token": accessToken,
+            "Content-Type": "application/json",
+          },
+        });
+        
+        if (!response.ok) break;
+        
+        const data = await response.json();
+        if (!data.customers || data.customers.length === 0) break;
+        
+        allCustomers = allCustomers.concat(data.customers);
+        
+        const linkHeader = response.headers.get("Link");
+        if (linkHeader && linkHeader.includes('rel="next"')) {
+          const match = linkHeader.match(/page_info=([^>]+)>; rel="next"/);
+          pageInfo = match ? match[1] : null;
+        } else {
+          break;
+        }
+      }
+      
+      // Transform Shopify customers to our format
+      const customersToInsert = allCustomers.slice(0, 500).map((shopifyCustomer: any) => {
+        const defaultAddress = shopifyCustomer.default_address || {};
+        return {
+          tenantId,
+          externalCustomerId: String(shopifyCustomer.id),
+          source: "shopify" as const,
+          firstName: shopifyCustomer.first_name || null,
+          lastName: shopifyCustomer.last_name || null,
+          email: shopifyCustomer.email || null,
+          phone: shopifyCustomer.phone || defaultAddress.phone || null,
+          address1: defaultAddress.address1 || null,
+          address2: defaultAddress.address2 || null,
+          city: defaultAddress.city || null,
+          province: defaultAddress.province || null,
+          country: defaultAddress.country || null,
+          zip: defaultAddress.zip || null,
+          totalOrders: shopifyCustomer.orders_count || 0,
+          totalSpent: shopifyCustomer.total_spent || "0",
+          currency: shopifyCustomer.currency || "USD",
+          acceptsMarketing: shopifyCustomer.accepts_marketing || false,
+          tags: shopifyCustomer.tags || null,
+          note: shopifyCustomer.note || null,
+          lastOrderAt: shopifyCustomer.last_order_id ? new Date() : null,
+          createdAt: new Date(shopifyCustomer.created_at),
+        };
+      });
+      
+      return await storage.upsertShopifyCustomers(tenantId, customersToInsert);
+    } catch (error) {
+      console.error("Error fetching Shopify customers:", error);
+      return 0;
+    }
+  }
+
   // Connect Shopify store (create or update integration)
   app.post("/api/integrations/shopify", requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
@@ -927,12 +999,16 @@ export async function registerRoutes(
         changes: { shopDomain },
       });
       
-      // Fetch orders in background (don't wait for response)
-      fetchShopifyOrders(shopDomain, accessToken, req.user.tenantId).then(count => {
-        console.log(`Synced ${count} Shopify orders for tenant ${req.user!.tenantId}`);
+      // Fetch orders and customers in background (don't wait for response)
+      const tenantId = req.user.tenantId;
+      Promise.all([
+        fetchShopifyOrders(shopDomain, accessToken, tenantId),
+        fetchShopifyCustomers(shopDomain, accessToken, tenantId)
+      ]).then(([ordersCount, customersCount]) => {
+        console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}`);
       });
       
-      return res.json({ ...updated, ordersSyncing: true });
+      return res.json({ ...updated, ordersSyncing: true, customersSyncing: true });
     }
 
     // Create new integration
@@ -956,12 +1032,16 @@ export async function registerRoutes(
       changes: { shopDomain },
     });
 
-    // Fetch orders in background (don't wait for response)
-    fetchShopifyOrders(shopDomain, accessToken, req.user.tenantId).then(count => {
-      console.log(`Synced ${count} Shopify orders for tenant ${req.user!.tenantId}`);
+    // Fetch orders and customers in background (don't wait for response)
+    const tenantId = req.user.tenantId;
+    Promise.all([
+      fetchShopifyOrders(shopDomain, accessToken, tenantId),
+      fetchShopifyCustomers(shopDomain, accessToken, tenantId)
+    ]).then(([ordersCount, customersCount]) => {
+      console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}`);
     });
 
-    res.json({ ...newIntegration, ordersSyncing: true });
+    res.json({ ...newIntegration, ordersSyncing: true, customersSyncing: true });
   });
 
   // Disconnect Shopify store
@@ -1021,6 +1101,31 @@ export async function registerRoutes(
     } catch (error: any) {
       res.json({ success: false, message: error.message || "Connection failed" });
     }
+  });
+
+  // === CUSTOMER MANAGEMENT ===
+  // Get all customers for tenant (optionally filtered by brand)
+  app.get("/api/customers", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const brandId = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
+    const customerList = await storage.getCustomers(req.user.tenantId, brandId);
+    res.json(customerList);
+  });
+
+  // Get single customer
+  app.get("/api/customers/:id", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    const customer = await storage.getCustomer(parseInt(req.params.id), req.user.tenantId);
+    if (!customer) return res.status(404).json({ message: "Customer not found" });
+    res.json(customer);
+  });
+
+  // Get Shopify customers specifically
+  app.get("/api/shopify/customers", requireAuth, requireChannel("shopify"), async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const allCustomers = await storage.getCustomers(req.user.tenantId);
+    const shopifyCustomers = allCustomers.filter(c => c.source === "shopify");
+    res.json(shopifyCustomers);
   });
 
   return httpServer;

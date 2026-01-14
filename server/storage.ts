@@ -91,6 +91,7 @@ export interface IStorage {
   getCsatDistribution(tenantId: number): Promise<{ rating: number; count: number }[]>;
   getOrders(tenantId: number): Promise<Order[]>;
   createOrder(order: typeof orders.$inferInsert): Promise<Order>;
+  upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[]): Promise<number>;
 
   // Platform-wide admin stats
   getPlatformStats(): Promise<{ totalConversations: number; totalMessages: number; aiHandledCount: number }>;
@@ -592,6 +593,27 @@ export class DatabaseStorage implements IStorage {
   async createOrder(order: typeof orders.$inferInsert): Promise<Order> {
     const [newOrder] = await db.insert(orders).values(order).returning();
     return newOrder;
+  }
+
+  async upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[]): Promise<number> {
+    if (ordersList.length === 0) return 0;
+    
+    let insertedCount = 0;
+    for (const order of ordersList) {
+      // Check if order already exists by externalOrderId
+      const [existing] = await db.select()
+        .from(orders)
+        .where(and(
+          eq(orders.tenantId, tenantId),
+          eq(orders.externalOrderId, order.externalOrderId || "")
+        ));
+      
+      if (!existing) {
+        await db.insert(orders).values({ ...order, tenantId });
+        insertedCount++;
+      }
+    }
+    return insertedCount;
   }
 
   async getPlatformStats() {

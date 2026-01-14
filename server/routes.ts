@@ -815,6 +815,89 @@ export async function registerRoutes(
     res.json(integration || null);
   });
 
+  // Helper function to fetch orders from Shopify
+  async function fetchShopifyOrders(shopDomain: string, accessToken: string, tenantId: number): Promise<number> {
+    try {
+      // Fetch last 250 orders (Shopify API limit per request), then paginate for more
+      let allOrders: any[] = [];
+      let pageInfo: string | null = null;
+      const limit = 250;
+      
+      // Fetch up to 2 pages (500 orders max)
+      for (let page = 0; page < 2 && allOrders.length < 500; page++) {
+        let url = `https://${shopDomain}/admin/api/2024-01/orders.json?limit=${limit}&status=any`;
+        if (pageInfo) {
+          url = `https://${shopDomain}/admin/api/2024-01/orders.json?limit=${limit}&page_info=${pageInfo}`;
+        }
+        
+        const response = await fetch(url, {
+          headers: {
+            "X-Shopify-Access-Token": accessToken,
+            "Content-Type": "application/json",
+          },
+        });
+        
+        if (!response.ok) break;
+        
+        const data = await response.json();
+        if (!data.orders || data.orders.length === 0) break;
+        
+        allOrders = allOrders.concat(data.orders);
+        
+        // Check for next page
+        const linkHeader = response.headers.get("Link");
+        if (linkHeader && linkHeader.includes('rel="next"')) {
+          const match = linkHeader.match(/page_info=([^>]+)>; rel="next"/);
+          pageInfo = match ? match[1] : null;
+        } else {
+          break;
+        }
+      }
+      
+      // Transform Shopify orders to our format
+      const ordersToInsert = allOrders.slice(0, 500).map((shopifyOrder: any) => ({
+        tenantId,
+        externalOrderId: String(shopifyOrder.id),
+        customerName: shopifyOrder.customer 
+          ? `${shopifyOrder.customer.first_name || ""} ${shopifyOrder.customer.last_name || ""}`.trim() || "Guest"
+          : "Guest",
+        customerEmail: shopifyOrder.customer?.email || null,
+        customerPhone: shopifyOrder.customer?.phone || shopifyOrder.shipping_address?.phone || null,
+        channel: "shopify",
+        source: "shopify_import",
+        status: mapShopifyStatus(shopifyOrder.fulfillment_status, shopifyOrder.cancelled_at),
+        paymentStatus: mapShopifyPaymentStatus(shopifyOrder.financial_status),
+        amount: shopifyOrder.total_price || "0",
+        currency: shopifyOrder.currency || "USD",
+        createdAt: new Date(shopifyOrder.created_at),
+      }));
+      
+      return await storage.upsertShopifyOrders(tenantId, ordersToInsert);
+    } catch (error) {
+      console.error("Error fetching Shopify orders:", error);
+      return 0;
+    }
+  }
+  
+  function mapShopifyStatus(fulfillmentStatus: string | null, cancelledAt: string | null): string {
+    if (cancelledAt) return "cancelled";
+    switch (fulfillmentStatus) {
+      case "fulfilled": return "delivered";
+      case "partial": return "shipped";
+      case null: return "pending";
+      default: return "pending";
+    }
+  }
+  
+  function mapShopifyPaymentStatus(financialStatus: string): string {
+    switch (financialStatus) {
+      case "paid": return "paid";
+      case "refunded": case "partially_refunded": return "refunded";
+      case "pending": case "authorized": return "pending";
+      default: return "pending";
+    }
+  }
+
   // Connect Shopify store (create or update integration)
   app.post("/api/integrations/shopify", requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
@@ -852,7 +935,12 @@ export async function registerRoutes(
         changes: { shopDomain },
       });
       
-      return res.json(updated);
+      // Fetch orders in background (don't wait for response)
+      fetchShopifyOrders(shopDomain, accessToken, req.user.tenantId).then(count => {
+        console.log(`Synced ${count} Shopify orders for tenant ${req.user!.tenantId}`);
+      });
+      
+      return res.json({ ...updated, ordersSyncing: true });
     }
 
     // Create new integration
@@ -876,7 +964,12 @@ export async function registerRoutes(
       changes: { shopDomain },
     });
 
-    res.json(newIntegration);
+    // Fetch orders in background (don't wait for response)
+    fetchShopifyOrders(shopDomain, accessToken, req.user.tenantId).then(count => {
+      console.log(`Synced ${count} Shopify orders for tenant ${req.user!.tenantId}`);
+    });
+
+    res.json({ ...newIntegration, ordersSyncing: true });
   });
 
   // Disconnect Shopify store

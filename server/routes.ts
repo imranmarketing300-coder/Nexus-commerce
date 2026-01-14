@@ -363,6 +363,301 @@ export async function registerRoutes(
     }
   });
 
+  // Get single order by ID
+  app.get("/api/shopify/orders/:id", requireAuth, requireChannel("shopify"), async (req, res) => {
+    try {
+      if (!req.user?.tenantId) return res.status(403).json({ error: "Unauthorized" });
+      
+      const order = await storage.getOrder(Number(req.params.id), req.user.tenantId);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      
+      res.json(order);
+    } catch (err) {
+      console.error("Error fetching order:", err);
+      res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  // Update order (status, notes, tags) and sync to Shopify
+  app.patch("/api/shopify/orders/:id", requireAuth, requireChannel("shopify"), async (req, res) => {
+    try {
+      if (!req.user?.tenantId) return res.status(403).json({ error: "Unauthorized" });
+      
+      const orderId = Number(req.params.id);
+      
+      // Validate request body with zod
+      const orderUpdateSchema = z.object({
+        status: z.enum(["pending", "paid", "shipped", "delivered", "cancelled", "refunded"]).optional(),
+        notes: z.string().max(5000).transform(s => s.trim()).optional(),
+        tags: z.array(
+          z.string().min(1).max(100).transform(s => s.trim()).refine(s => s.length > 0 && !s.includes(":"), {
+            message: "Tags must be non-empty and cannot contain colons"
+          })
+        ).max(50).optional(),
+      }).strict();
+      
+      const parseResult = orderUpdateSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ error: "Invalid request data", details: parseResult.error.format() });
+      }
+      
+      const { status, notes, tags } = parseResult.data;
+      
+      // Get order first to verify ownership
+      const order = await storage.getOrder(orderId, req.user.tenantId);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      
+      // Canonicalize tags: trim, lowercase, deduplicate
+      const canonicalizeTags = (tagList: string[]): string[] => {
+        const normalized = tagList.map(t => t.trim().toLowerCase()).filter(t => t.length > 0);
+        return Array.from(new Set(normalized));
+      };
+      
+      // Update order locally with only validated fields
+      const updateData: { status?: string; notes?: string; tags?: string[] } = {};
+      if (status !== undefined) updateData.status = status;
+      if (notes !== undefined) updateData.notes = notes;
+      
+      // Build canonical tags - merge existing, new, and status tag
+      const existingTags = order.tags || [];
+      // Convert legacy colon-format status tags to hyphen format and remove them
+      const cleanedExisting = existingTags
+        .filter(t => !t.startsWith("status:") && !t.startsWith("status-"))
+        .map(t => t.trim().toLowerCase())
+        .filter(t => t.length > 0);
+      
+      // Determine which status to use - new status if provided, otherwise keep existing
+      const effectiveStatus = status ?? order.status;
+      
+      if (tags !== undefined) {
+        const newTags = canonicalizeTags(tags);
+        const allTags = Array.from(new Set([...cleanedExisting, ...newTags]));
+        // Always include status tag to maintain consistency
+        allTags.push(`status-${effectiveStatus}`);
+        updateData.tags = allTags;
+      } else if (status !== undefined) {
+        // Status changed but no tags provided - add status tag to existing
+        const allTags = Array.from(new Set([...cleanedExisting, `status-${status}`]));
+        updateData.tags = allTags;
+      }
+      
+      const updatedOrder = await storage.updateOrder(orderId, req.user.tenantId, updateData);
+      if (!updatedOrder) return res.status(500).json({ error: "Failed to update order" });
+      
+      // Sync to Shopify using the canonical updated order data
+      if (order.externalOrderId) {
+        try {
+          const integration = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+          const configSchema = z.object({ shopDomain: z.string(), accessToken: z.string() });
+          const configResult = configSchema.safeParse(integration?.config);
+          
+          if (configResult.success) {
+            const config = configResult.data;
+            
+            // Build Shopify update payload from updated order
+            const shopifyPayload: any = { order: {} };
+            
+            // Add notes to Shopify
+            if (notes !== undefined) {
+              shopifyPayload.order.note = updatedOrder.notes || "";
+            }
+            
+            // Add tags to Shopify from the canonical updated order
+            if (tags !== undefined && updatedOrder.tags) {
+              // Include status tag if status changed
+              const allTags = [...updatedOrder.tags];
+              if (status && !allTags.includes(`status-${status}`)) {
+                allTags.push(`status-${status}`);
+              }
+              shopifyPayload.order.tags = allTags.join(", ");
+            } else if (status) {
+              // Just add status tag
+              shopifyPayload.order.tags = `status-${status}`;
+            }
+            
+            // Only call Shopify if we have something to update
+            if (shopifyPayload.order.note !== undefined || shopifyPayload.order.tags !== undefined) {
+              const shopifyResponse = await fetch(
+                `https://${config.shopDomain}/admin/api/2024-01/orders/${order.externalOrderId}.json`,
+                {
+                  method: "PUT",
+                  headers: {
+                    "X-Shopify-Access-Token": config.accessToken,
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify(shopifyPayload),
+                }
+              );
+              
+              if (!shopifyResponse.ok) {
+                console.error("Shopify update failed:", await shopifyResponse.text());
+                // Still return success as local update worked
+              }
+            }
+          }
+        } catch (shopifyErr) {
+          console.error("Error syncing to Shopify:", shopifyErr);
+          // Don't fail the request - local update succeeded
+        }
+      }
+      
+      res.json(updatedOrder);
+    } catch (err) {
+      console.error("Error updating order:", err);
+      res.status(500).json({ error: "Failed to update order" });
+    }
+  });
+
+  // Confirm order action
+  app.post("/api/shopify/orders/:id/confirm", requireAuth, requireChannel("shopify"), async (req, res) => {
+    try {
+      if (!req.user?.tenantId) return res.status(403).json({ error: "Unauthorized" });
+      
+      const orderId = Number(req.params.id);
+      const order = await storage.getOrder(orderId, req.user.tenantId);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      
+      // Business rule: can only confirm pending orders
+      if (order.status === "cancelled" || order.status === "refunded") {
+        return res.status(400).json({ error: "Cannot confirm a cancelled or refunded order" });
+      }
+      if (order.status !== "pending") {
+        return res.status(400).json({ error: "Order is already confirmed" });
+      }
+      
+      // Deduplicate tags
+      const existingTags = order.tags || [];
+      const newTags = ["confirmed", `confirmed_at:${new Date().toISOString()}`];
+      const mergedTags = Array.from(new Set([...existingTags, ...newTags]));
+      
+      // Update status to confirmed
+      const updatedOrder = await storage.updateOrder(orderId, req.user.tenantId, { 
+        status: "paid",
+        tags: mergedTags
+      });
+      
+      // Sync confirmation to Shopify using updated tags
+      if (order.externalOrderId && updatedOrder?.tags) {
+        try {
+          const integration = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+          const configSchema = z.object({ shopDomain: z.string(), accessToken: z.string() });
+          const configResult = configSchema.safeParse(integration?.config);
+          
+          if (configResult.success) {
+            const config = configResult.data;
+            
+            await fetch(
+              `https://${config.shopDomain}/admin/api/2024-01/orders/${order.externalOrderId}.json`,
+              {
+                method: "PUT",
+                headers: {
+                  "X-Shopify-Access-Token": config.accessToken,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  order: {
+                    tags: updatedOrder.tags.join(", ")
+                  }
+                }),
+              }
+            );
+          }
+        } catch (shopifyErr) {
+          console.error("Error syncing confirmation to Shopify:", shopifyErr);
+        }
+      }
+      
+      res.json(updatedOrder);
+    } catch (err) {
+      console.error("Error confirming order:", err);
+      res.status(500).json({ error: "Failed to confirm order" });
+    }
+  });
+
+  // Cancel order action
+  app.post("/api/shopify/orders/:id/cancel", requireAuth, requireChannel("shopify"), async (req, res) => {
+    try {
+      if (!req.user?.tenantId) return res.status(403).json({ error: "Unauthorized" });
+      
+      const orderId = Number(req.params.id);
+      
+      // Validate request body
+      const cancelSchema = z.object({
+        reason: z.string().max(500).optional(),
+      }).strict();
+      
+      const parseResult = cancelSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ error: "Invalid request data", details: parseResult.error.format() });
+      }
+      
+      const { reason } = parseResult.data;
+      
+      const order = await storage.getOrder(orderId, req.user.tenantId);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      
+      // Business rule: can only cancel non-cancelled/refunded orders
+      if (order.status === "cancelled") {
+        return res.status(400).json({ error: "Order is already cancelled" });
+      }
+      if (order.status === "refunded") {
+        return res.status(400).json({ error: "Cannot cancel a refunded order" });
+      }
+      if (order.status === "delivered") {
+        return res.status(400).json({ error: "Cannot cancel a delivered order - please initiate a refund instead" });
+      }
+      
+      // Deduplicate tags
+      const existingTags = order.tags || [];
+      const cancelTags = ["cancelled", `cancelled_at:${new Date().toISOString()}`];
+      if (reason) cancelTags.push(`cancel_reason:${reason.replace(/:/g, "-")}`); // Sanitize colon from reason
+      const mergedTags = Array.from(new Set([...existingTags, ...cancelTags]));
+      
+      const cancelNote = reason || "Customer requested cancellation";
+      const updatedOrder = await storage.updateOrder(orderId, req.user.tenantId, { 
+        status: "cancelled",
+        tags: mergedTags,
+        notes: order.notes ? `${order.notes}\n\nCancelled: ${cancelNote}` : `Cancelled: ${cancelNote}`
+      });
+      
+      // Sync cancellation to Shopify
+      if (order.externalOrderId) {
+        try {
+          const integration = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+          const configSchema = z.object({ shopDomain: z.string(), accessToken: z.string() });
+          const configResult = configSchema.safeParse(integration?.config);
+          
+          if (configResult.success) {
+            const config = configResult.data;
+            
+            // Cancel order in Shopify
+            await fetch(
+              `https://${config.shopDomain}/admin/api/2024-01/orders/${order.externalOrderId}/cancel.json`,
+              {
+                method: "POST",
+                headers: {
+                  "X-Shopify-Access-Token": config.accessToken,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  reason: reason || "customer",
+                  email: true
+                }),
+              }
+            );
+          }
+        } catch (shopifyErr) {
+          console.error("Error syncing cancellation to Shopify:", shopifyErr);
+        }
+      }
+      
+      res.json(updatedOrder);
+    } catch (err) {
+      console.error("Error cancelling order:", err);
+      res.status(500).json({ error: "Failed to cancel order" });
+    }
+  });
+
   // === FACEBOOK COMMUNITY (Real Data Only) ===
   app.get(api.facebook.community.path, requireAuth, requireChannel("facebook"), async (req, res) => {
     // Return empty state - no data until Facebook is connected

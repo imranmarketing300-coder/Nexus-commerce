@@ -144,8 +144,11 @@ export async function registerRoutes(
   };
 
   const requireSuperAdmin = (req: any, res: any, next: any) => {
-    if (!req.isAuthenticated() || req.user.role !== ROLES.FOUNDER_SUPER_ADMIN) {
-      return res.sendStatus(403);
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ error: "Please log in to continue" });
+    }
+    if (req.user.role !== ROLES.FOUNDER_SUPER_ADMIN) {
+      return res.status(403).json({ error: "Access denied. Founder access required." });
     }
     next();
   };

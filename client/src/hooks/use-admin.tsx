@@ -30,8 +30,18 @@ export function useCreateTenant() {
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Failed to create tenant");
+        if (res.status === 403) {
+          throw new Error("Access denied. Please log in as Founder.");
+        }
+        if (res.status === 401) {
+          throw new Error("Please log in to continue.");
+        }
+        try {
+          const errorData = await res.json();
+          throw new Error(errorData.error || "Failed to create tenant");
+        } catch {
+          throw new Error("Failed to create tenant");
+        }
       }
       return res.json();
     },

@@ -200,12 +200,29 @@ export async function registerRoutes(
 
   app.post(api.admin.tenants.create.path, requireSuperAdmin, async (req, res) => {
     try {
-      const input = api.admin.tenants.create.input.parse(req.body);
+      const { name, slug, plan, allowedChannels } = req.body;
+      
+      if (!name || !slug) {
+        return res.status(400).json({ error: "Name and slug are required" });
+      }
+
+      const defaultChannelsByPlan: Record<string, string[]> = {
+        free: ["whatsapp"],
+        pro: ["whatsapp", "facebook", "instagram"],
+        enterprise: ["whatsapp", "facebook", "instagram", "shopify"],
+      };
+
+      const finalPlan = plan || "free";
+      const finalChannels = allowedChannels?.length > 0 
+        ? allowedChannels 
+        : defaultChannelsByPlan[finalPlan] || ["whatsapp"];
+
       const tenant = await storage.createTenant({
-        name: input.name,
-        slug: input.slug,
-        plan: input.plan || "free",
-        status: input.status || "active",
+        name,
+        slug,
+        plan: finalPlan,
+        status: "active",
+        allowedChannels: finalChannels,
       });
       res.status(201).json(tenant);
     } catch (err: any) {

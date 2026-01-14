@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertTenant } from "@shared/routes";
+import { api } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 export function useTenants() {
   return useQuery({
@@ -13,28 +14,26 @@ export function useTenants() {
   });
 }
 
+type CreateTenantInput = z.infer<typeof api.admin.tenants.create.input>;
+
 export function useCreateTenant() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (data: InsertTenant) => {
-      const validated = api.admin.tenants.create.input.parse(data);
+    mutationFn: async (data: CreateTenantInput) => {
       const res = await fetch(api.admin.tenants.create.path, {
         method: api.admin.tenants.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
+        body: JSON.stringify(data),
         credentials: "include",
       });
 
       if (!res.ok) {
-        if (res.status === 400) {
-          const error = api.admin.tenants.create.responses[400].parse(await res.json());
-          throw new Error(error.message);
-        }
-        throw new Error("Failed to create tenant");
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to create tenant");
       }
-      return api.admin.tenants.create.responses[201].parse(await res.json());
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.tenants.list.path] });

@@ -63,6 +63,7 @@ function Sidebar({ currentPath, role, allowedChannels = [] }: SidebarProps) {
 
   const shopifyNavItems = [
     { label: "Orders", icon: ShoppingBag, href: "/shopify/orders" },
+    { label: "Integration", icon: Share2, href: "/shopify/integration" },
   ];
 
   const founderNavItems = [

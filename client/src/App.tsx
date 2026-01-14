@@ -28,6 +28,7 @@ import SettingsPage from "@/pages/settings";
 import Analytics from "@/pages/analytics";
 import AnalyticsReports from "@/pages/analytics-reports";
 import CourierAccounts from "@/pages/courier-accounts";
+import ShopifyIntegration from "@/pages/shopify-integration";
 import NotFound from "@/pages/not-found";
 import { ProtectRoute } from "@/components/protect-route";
 import { LayoutShell } from "@/components/layout-shell";
@@ -101,6 +102,14 @@ function Router() {
         <ProtectRoute>
           <LayoutShell>
             <ShopifyOrders />
+          </LayoutShell>
+        </ProtectRoute>
+      </Route>
+
+      <Route path="/shopify/integration">
+        <ProtectRoute>
+          <LayoutShell>
+            <ShopifyIntegration />
           </LayoutShell>
         </ProtectRoute>
       </Route>

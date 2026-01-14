@@ -106,6 +106,12 @@ export interface IStorage {
   createCourierAccount(account: typeof courierAccounts.$inferInsert): Promise<CourierAccount>;
   updateCourierAccount(id: number, tenantId: number, data: Partial<typeof courierAccounts.$inferInsert>): Promise<CourierAccount | undefined>;
   deleteCourierAccount(id: number, tenantId: number): Promise<boolean>;
+
+  // Tenant-scoped Integration Management
+  getIntegrationByType(tenantId: number, type: string): Promise<Integration | undefined>;
+  getIntegrationById(id: number, tenantId: number): Promise<Integration | undefined>;
+  updateIntegrationConfigByTenant(id: number, tenantId: number, config: any): Promise<Integration | undefined>;
+  deleteIntegration(id: number, tenantId: number): Promise<boolean>;
   
   sessionStore: session.Store;
 }
@@ -198,6 +204,33 @@ export class DatabaseStorage implements IStorage {
       .returning();
     if (!integration) throw new Error("Integration not found");
     return integration;
+  }
+
+  async getIntegrationByType(tenantId: number, type: string): Promise<Integration | undefined> {
+    const [integration] = await db.select().from(integrations)
+      .where(and(eq(integrations.tenantId, tenantId), eq(integrations.type, type)));
+    return integration;
+  }
+
+  async getIntegrationById(id: number, tenantId: number): Promise<Integration | undefined> {
+    const [integration] = await db.select().from(integrations)
+      .where(and(eq(integrations.id, id), eq(integrations.tenantId, tenantId)));
+    return integration;
+  }
+
+  async updateIntegrationConfigByTenant(id: number, tenantId: number, config: any): Promise<Integration | undefined> {
+    const [updated] = await db.update(integrations)
+      .set({ config })
+      .where(and(eq(integrations.id, id), eq(integrations.tenantId, tenantId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteIntegration(id: number, tenantId: number): Promise<boolean> {
+    const result = await db.delete(integrations)
+      .where(and(eq(integrations.id, id), eq(integrations.tenantId, tenantId)))
+      .returning();
+    return result.length > 0;
   }
 
   async getInvoices(tenantId?: number): Promise<Invoice[]> {

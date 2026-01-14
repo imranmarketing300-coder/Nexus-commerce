@@ -800,5 +800,143 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // === TENANT INTEGRATIONS (Self-service) ===
+  // Get all integrations for current tenant
+  app.get("/api/integrations", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.json([]);
+    const list = await storage.getIntegrations(req.user.tenantId);
+    res.json(list);
+  });
+
+  // Get Shopify integration for current tenant
+  app.get("/api/integrations/shopify", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    const integration = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+    res.json(integration || null);
+  });
+
+  // Connect Shopify store (create or update integration)
+  app.post("/api/integrations/shopify", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const { shopDomain, accessToken, apiKey, apiSecret } = req.body;
+    if (!shopDomain || !accessToken) {
+      return res.status(400).json({ message: "Shop domain and access token are required" });
+    }
+
+    // Validate Shopify domain to prevent SSRF attacks
+    const shopifyDomainPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/;
+    if (!shopifyDomainPattern.test(shopDomain)) {
+      return res.status(400).json({ 
+        message: "Invalid Shopify domain. Must be in format: yourstore.myshopify.com" 
+      });
+    }
+
+    const existing = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+    
+    if (existing) {
+      // Update existing integration
+      const updated = await storage.updateIntegrationConfigByTenant(existing.id, req.user.tenantId, {
+        shopDomain,
+        accessToken,
+        apiKey: apiKey || "",
+        apiSecret: apiSecret || "",
+      });
+      
+      // Log the action
+      await storage.createAuditLog({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "shopify_integration",
+        entityId: existing.id,
+        changes: { shopDomain },
+      });
+      
+      return res.json(updated);
+    }
+
+    // Create new integration
+    const newIntegration = await storage.createIntegration({
+      type: "shopify",
+      tenantId: req.user.tenantId,
+      config: {
+        shopDomain,
+        accessToken,
+        apiKey: apiKey || "",
+        apiSecret: apiSecret || "",
+      },
+      status: "active",
+    });
+
+    await storage.createAuditLog({
+      userId: req.user.id,
+      action: "created",
+      entityType: "shopify_integration",
+      entityId: newIntegration.id,
+      changes: { shopDomain },
+    });
+
+    res.json(newIntegration);
+  });
+
+  // Disconnect Shopify store
+  app.delete("/api/integrations/shopify", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const existing = await storage.getIntegrationByType(req.user.tenantId, "shopify");
+    if (!existing) return res.status(404).json({ message: "Shopify integration not found" });
+    
+    await storage.deleteIntegration(existing.id, req.user.tenantId);
+    
+    await storage.createAuditLog({
+      userId: req.user.id,
+      action: "deleted",
+      entityType: "shopify_integration",
+      entityId: existing.id,
+      changes: null,
+    });
+    
+    res.json({ success: true });
+  });
+
+  // Test Shopify connection
+  app.post("/api/integrations/shopify/test", requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    const { shopDomain, accessToken } = req.body;
+    if (!shopDomain || !accessToken) {
+      return res.status(400).json({ success: false, message: "Shop domain and access token are required" });
+    }
+
+    // Validate Shopify domain to prevent SSRF attacks
+    const shopifyDomainPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/;
+    if (!shopifyDomainPattern.test(shopDomain)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Invalid Shopify domain. Must be in format: yourstore.myshopify.com" 
+      });
+    }
+
+    try {
+      // Test the Shopify API connection
+      const response = await fetch(`https://${shopDomain}/admin/api/2024-01/shop.json`, {
+        headers: {
+          "X-Shopify-Access-Token": accessToken,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        res.json({ success: true, shop: data.shop });
+      } else {
+        const errorText = await response.text();
+        res.json({ success: false, message: `Failed to connect: ${response.status} - ${errorText}` });
+      }
+    } catch (error: any) {
+      res.json({ success: false, message: error.message || "Connection failed" });
+    }
+  });
+
   return httpServer;
 }

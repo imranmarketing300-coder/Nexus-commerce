@@ -239,6 +239,42 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// === COURIER ACCOUNTS ===
+export const courierAccounts = pgTable("courier_accounts", {
+  id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  serviceProvider: text("service_provider").notNull(), // 'Leopards', 'TCS', 'Call Courier', 'TRAX', 'Swyft', 'AHL', 'PostEX', 'BarqRaftar'
+  accountType: text("account_type").default("local").notNull(), // 'local', 'corporate'
+  location: text("location"),
+  serviceType: text("service_type"), // 'OverNight', 'COD', 'SameDay', etc.
+  status: text("status").default("active").notNull(), // 'active', 'inactive'
+  
+  // API Credentials
+  accessToken: text("access_token"),
+  bearerToken: text("bearer_token"),
+  clientId: text("client_id"),
+  clientSecret: text("client_secret"),
+  accountNumber: text("account_number"),
+  username: text("username"),
+  password: text("password"),
+  
+  // Consignee Information (Default sender info)
+  consigneeName: text("consignee_name"),
+  consigneeEmail: text("consignee_email"),
+  consigneePhone: text("consignee_phone"),
+  consigneeAddress: text("consignee_address"),
+  
+  // Shipping Settings
+  minimumWeight: numeric("minimum_weight", { precision: 5, scale: 2 }),
+  weightUnit: text("weight_unit").default("Kg"), // 'Kg', 'Lb'
+  costCenterCode: text("cost_center_code"),
+  city: text("city"),
+  fragile: boolean("fragile").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // === CSAT RATINGS ===
 export const csatRatings = pgTable("csat_ratings", {
   id: serial("id").primaryKey(),
@@ -321,6 +357,7 @@ export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, cre
 export const insertCsatRatingSchema = createInsertSchema(csatRatings).omit({ id: true, createdAt: true });
 export const insertAgentStatsSchema = createInsertSchema(agentStats).omit({ id: true, createdAt: true });
 export const insertDailyAnalyticsSchema = createInsertSchema(dailyAnalytics).omit({ id: true, createdAt: true });
+export const insertCourierAccountSchema = createInsertSchema(courierAccounts).omit({ id: true, createdAt: true, updatedAt: true });
 
 // === TYPES ===
 export type User = typeof users.$inferSelect;
@@ -341,3 +378,5 @@ export type Order = typeof orders.$inferSelect;
 export type CsatRating = typeof csatRatings.$inferSelect;
 export type AgentStat = typeof agentStats.$inferSelect;
 export type DailyAnalytic = typeof dailyAnalytics.$inferSelect;
+export type CourierAccount = typeof courierAccounts.$inferSelect;
+export type InsertCourierAccount = z.infer<typeof insertCourierAccountSchema>;

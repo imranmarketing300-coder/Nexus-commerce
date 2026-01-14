@@ -349,8 +349,11 @@ export async function registerRoutes(
     try {
       if (!req.user?.tenantId) return res.json([]);
       
+      // Support brand filtering via query parameter
+      const brandId = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
+      
       // Fetch Shopify orders from database (synced from Shopify API)
-      const allOrders = await storage.getOrders(req.user.tenantId);
+      const allOrders = await storage.getOrders(req.user.tenantId, brandId);
       const shopifyOrders = allOrders.filter(order => order.channel === "shopify");
       
       res.json(shopifyOrders);
@@ -405,11 +408,20 @@ export async function registerRoutes(
   // Conversations
   app.get(api.conversations.list.path, requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json([]);
-    const convs = await storage.getConversations(req.user.tenantId);
+    const brandId = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
+    const convs = await storage.getConversations(req.user.tenantId, brandId);
     res.json(convs);
   });
 
   app.get(api.conversations.messages.list.path, requireAuth, async (req, res) => {
+    if (!req.user?.tenantId) return res.status(403).json({ message: "Tenant not found" });
+    
+    // Verify conversation belongs to the requesting user's tenant
+    const conversation = await storage.getConversation(Number(req.params.id), req.user.tenantId);
+    if (!conversation) {
+      return res.status(404).json({ message: "Conversation not found" });
+    }
+    
     const messages = await storage.getMessages(Number(req.params.id));
     res.json(messages);
   });
@@ -694,7 +706,8 @@ export async function registerRoutes(
   // Get all orders
   app.get("/api/analytics/orders", requireAuth, async (req, res) => {
     if (!req.user?.tenantId) return res.json([]);
-    const orders = await storage.getOrders(req.user.tenantId);
+    const brandId = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
+    const orders = await storage.getOrders(req.user.tenantId, brandId);
     res.json(orders);
   });
 
@@ -808,7 +821,7 @@ export async function registerRoutes(
   });
 
   // Helper function to fetch orders from Shopify
-  async function fetchShopifyOrders(shopDomain: string, accessToken: string, tenantId: number): Promise<number> {
+  async function fetchShopifyOrders(shopDomain: string, accessToken: string, tenantId: number, brandId?: number): Promise<number> {
     try {
       // Fetch last 250 orders (Shopify API limit per request), then paginate for more
       let allOrders: any[] = [];
@@ -849,6 +862,7 @@ export async function registerRoutes(
       // Transform Shopify orders to our format
       const ordersToInsert = allOrders.slice(0, 500).map((shopifyOrder: any) => ({
         tenantId,
+        brandId,
         externalOrderId: String(shopifyOrder.id),
         customerName: shopifyOrder.customer 
           ? `${shopifyOrder.customer.first_name || ""} ${shopifyOrder.customer.last_name || ""}`.trim() || "Guest"
@@ -864,7 +878,7 @@ export async function registerRoutes(
         createdAt: new Date(shopifyOrder.created_at),
       }));
       
-      return await storage.upsertShopifyOrders(tenantId, ordersToInsert);
+      return await storage.upsertShopifyOrders(tenantId, ordersToInsert, brandId);
     } catch (error) {
       console.error("Error fetching Shopify orders:", error);
       return 0;
@@ -891,7 +905,7 @@ export async function registerRoutes(
   }
 
   // Helper function to fetch customers from Shopify
-  async function fetchShopifyCustomers(shopDomain: string, accessToken: string, tenantId: number): Promise<number> {
+  async function fetchShopifyCustomers(shopDomain: string, accessToken: string, tenantId: number, brandId?: number): Promise<number> {
     try {
       let allCustomers: any[] = [];
       let pageInfo: string | null = null;
@@ -932,6 +946,7 @@ export async function registerRoutes(
         const defaultAddress = shopifyCustomer.default_address || {};
         return {
           tenantId,
+          brandId,
           externalCustomerId: String(shopifyCustomer.id),
           source: "shopify" as const,
           firstName: shopifyCustomer.first_name || null,
@@ -955,7 +970,7 @@ export async function registerRoutes(
         };
       });
       
-      return await storage.upsertShopifyCustomers(tenantId, customersToInsert);
+      return await storage.upsertShopifyCustomers(tenantId, customersToInsert, brandId);
     } catch (error) {
       console.error("Error fetching Shopify customers:", error);
       return 0;
@@ -981,6 +996,9 @@ export async function registerRoutes(
 
     const existing = await storage.getIntegrationByType(req.user.tenantId, "shopify");
     
+    // Get brandId from request body (optional) or user's default brand
+    const brandId = req.body.brandId || req.user.brandId;
+    
     if (existing) {
       // Update existing integration
       const updated = await storage.updateIntegrationConfigByTenant(existing.id, req.user.tenantId, {
@@ -1001,11 +1019,12 @@ export async function registerRoutes(
       
       // Fetch orders and customers in background (don't wait for response)
       const tenantId = req.user.tenantId;
+      const integrationBrandId = existing.brandId || brandId;
       Promise.all([
-        fetchShopifyOrders(shopDomain, accessToken, tenantId),
-        fetchShopifyCustomers(shopDomain, accessToken, tenantId)
+        fetchShopifyOrders(shopDomain, accessToken, tenantId, integrationBrandId),
+        fetchShopifyCustomers(shopDomain, accessToken, tenantId, integrationBrandId)
       ]).then(([ordersCount, customersCount]) => {
-        console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}`);
+        console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}, brand ${integrationBrandId}`);
       });
       
       return res.json({ ...updated, ordersSyncing: true, customersSyncing: true });
@@ -1015,6 +1034,7 @@ export async function registerRoutes(
     const newIntegration = await storage.createIntegration({
       type: "shopify",
       tenantId: req.user.tenantId,
+      brandId: brandId || undefined,
       config: {
         shopDomain,
         accessToken,
@@ -1034,11 +1054,12 @@ export async function registerRoutes(
 
     // Fetch orders and customers in background (don't wait for response)
     const tenantId = req.user.tenantId;
+    const newIntegrationBrandId = newIntegration.brandId || brandId;
     Promise.all([
-      fetchShopifyOrders(shopDomain, accessToken, tenantId),
-      fetchShopifyCustomers(shopDomain, accessToken, tenantId)
+      fetchShopifyOrders(shopDomain, accessToken, tenantId, newIntegrationBrandId),
+      fetchShopifyCustomers(shopDomain, accessToken, tenantId, newIntegrationBrandId)
     ]).then(([ordersCount, customersCount]) => {
-      console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}`);
+      console.log(`Synced ${ordersCount} orders and ${customersCount} customers for tenant ${tenantId}, brand ${newIntegrationBrandId}`);
     });
 
     res.json({ ...newIntegration, ordersSyncing: true, customersSyncing: true });

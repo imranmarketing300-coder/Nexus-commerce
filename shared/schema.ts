@@ -147,6 +147,7 @@ export const messages = pgTable("messages", {
 export const whatsappTemplates = pgTable("whatsapp_templates", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   templateId: text("template_id").notNull(), // WhatsApp API template ID
   name: text("name").notNull(),
   category: text("category").notNull(), // 'MARKETING', 'UTILITY', 'AUTHENTICATION'
@@ -166,6 +167,7 @@ export const whatsappTemplates = pgTable("whatsapp_templates", {
 export const campaignSegments = pgTable("campaign_segments", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   name: text("name").notNull(),
   filters: jsonb("filters").$type<{
     tags?: string[];
@@ -181,6 +183,7 @@ export const campaignSegments = pgTable("campaign_segments", {
 export const whatsappCampaigns = pgTable("whatsapp_campaigns", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   name: text("name").notNull(),
   templateId: integer("template_id").references(() => whatsappTemplates.id).notNull(),
   segmentId: integer("segment_id").references(() => campaignSegments.id),
@@ -198,6 +201,7 @@ export const whatsappCampaigns = pgTable("whatsapp_campaigns", {
 export const subscriberOptIns = pgTable("subscriber_opt_ins", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   customerPhone: text("customer_phone").notNull(),
   channel: text("channel").notNull(),
   optInStatus: text("opt_in_status").default("pending").notNull(), // 'pending', 'confirmed', 'revoked'
@@ -210,6 +214,7 @@ export const subscriberOptIns = pgTable("subscriber_opt_ins", {
 export const whatsappUsage = pgTable("whatsapp_usage", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   date: timestamp("date").notNull(),
   messagesSent: integer("messages_sent").default(0),
   templatesUsed: integer("templates_used").default(0),
@@ -271,6 +276,7 @@ export const customers = pgTable("customers", {
 export const courierAccounts = pgTable("courier_accounts", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   serviceProvider: text("service_provider").notNull(), // 'Leopards', 'TCS', 'Call Courier', 'TRAX', 'Swyft', 'AHL', 'PostEX', 'BarqRaftar'
   accountType: text("account_type").default("local").notNull(), // 'local', 'corporate'
   location: text("location"),
@@ -307,6 +313,7 @@ export const courierAccounts = pgTable("courier_accounts", {
 export const csatRatings = pgTable("csat_ratings", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   conversationId: integer("conversation_id").references(() => conversations.id),
   agentId: integer("agent_id").references(() => users.id),
   rating: integer("rating").notNull(), // 1-5
@@ -319,6 +326,7 @@ export const csatRatings = pgTable("csat_ratings", {
 export const agentStats = pgTable("agent_stats", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   agentId: integer("agent_id").references(() => users.id).notNull(),
   date: timestamp("date").notNull(),
   conversationsHandled: integer("conversations_handled").default(0),
@@ -333,6 +341,7 @@ export const agentStats = pgTable("agent_stats", {
 export const dailyAnalytics = pgTable("daily_analytics", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenants.id).notNull(),
+  brandId: integer("brand_id").references(() => brands.id),
   date: timestamp("date").notNull(),
   totalRevenue: numeric("total_revenue", { precision: 12, scale: 2 }).default("0"),
   totalOrders: integer("total_orders").default(0),

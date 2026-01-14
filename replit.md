@@ -42,7 +42,20 @@ Preferred communication style: Simple, everyday language.
 - **Tenants:** Top-level organizations with subscription plans and usage limits
 - **Brands:** Sub-entities under tenants (e.g., multiple storefronts)
 - **Users:** Belong to tenants with role-based access (RBAC)
-- **Conversations/Messages:** Isolated per tenant
+- **Conversations/Messages:** Isolated per tenant AND brand
+
+### Brand-Level Data Isolation
+All core data tables include `brandId` for complete brand-level isolation:
+- **conversations** - Required brandId for inbox separation
+- **orders** - Optional brandId for Shopify order tracking per store
+- **customers** - Optional brandId for customer data per brand
+- **integrations** - Optional brandId for brand-specific API connections
+- **whatsappTemplates, whatsappCampaigns, campaignSegments** - Optional brandId
+- **subscriberOptIns, whatsappUsage** - Optional brandId for usage tracking
+- **csatRatings, agentStats, dailyAnalytics** - Optional brandId for per-brand reporting
+- **courierAccounts** - Optional brandId for shipping configurations
+
+API endpoints support `?brandId=X` query parameter for filtered data retrieval.
 
 ### Role-Based Access Control (RBAC)
 Six defined roles with hierarchical permissions:

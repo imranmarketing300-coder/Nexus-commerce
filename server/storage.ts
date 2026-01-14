@@ -32,8 +32,8 @@ export interface IStorage {
   createInvoice(invoice: typeof invoices.$inferInsert): Promise<Invoice>;
 
   // Conversations
-  getConversations(tenantId: number): Promise<Conversation[]>;
-  getConversation(id: number): Promise<Conversation | undefined>;
+  getConversations(tenantId: number, brandId?: number): Promise<Conversation[]>;
+  getConversation(id: number, tenantId: number): Promise<Conversation | undefined>;
   getMessages(conversationId: number): Promise<Message[]>;
   createMessage(message: typeof messages.$inferInsert): Promise<Message>;
 
@@ -89,9 +89,9 @@ export interface IStorage {
   getAgentPerformance(tenantId: number): Promise<any[]>;
   getCourierPerformance(tenantId: number): Promise<any[]>;
   getCsatDistribution(tenantId: number): Promise<{ rating: number; count: number }[]>;
-  getOrders(tenantId: number): Promise<Order[]>;
+  getOrders(tenantId: number, brandId?: number): Promise<Order[]>;
   createOrder(order: typeof orders.$inferInsert): Promise<Order>;
-  upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[]): Promise<number>;
+  upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[], brandId?: number): Promise<number>;
 
   // Platform-wide admin stats
   getPlatformStats(): Promise<{ totalConversations: number; totalMessages: number; aiHandledCount: number }>;
@@ -118,7 +118,7 @@ export interface IStorage {
   getCustomers(tenantId: number, brandId?: number): Promise<Customer[]>;
   getCustomer(id: number, tenantId: number): Promise<Customer | undefined>;
   getCustomerByExternalId(tenantId: number, externalId: string, source: string): Promise<Customer | undefined>;
-  upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[]): Promise<number>;
+  upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[], brandId?: number): Promise<number>;
   
   sessionStore: session.Store;
 }
@@ -252,12 +252,15 @@ export class DatabaseStorage implements IStorage {
     return newInvoice;
   }
 
-  async getConversations(tenantId: number): Promise<Conversation[]> {
-    return db.select().from(conversations).where(eq(conversations.tenantId, tenantId));
+  async getConversations(tenantId: number, brandId?: number): Promise<Conversation[]> {
+    if (brandId) {
+      return db.select().from(conversations).where(and(eq(conversations.tenantId, tenantId), eq(conversations.brandId, brandId))).orderBy(desc(conversations.updatedAt));
+    }
+    return db.select().from(conversations).where(eq(conversations.tenantId, tenantId)).orderBy(desc(conversations.updatedAt));
   }
 
-  async getConversation(id: number): Promise<Conversation | undefined> {
-    const [conv] = await db.select().from(conversations).where(eq(conversations.id, id));
+  async getConversation(id: number, tenantId: number): Promise<Conversation | undefined> {
+    const [conv] = await db.select().from(conversations).where(and(eq(conversations.id, id), eq(conversations.tenantId, tenantId)));
     return conv;
   }
 
@@ -592,7 +595,10 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getOrders(tenantId: number): Promise<Order[]> {
+  async getOrders(tenantId: number, brandId?: number): Promise<Order[]> {
+    if (brandId) {
+      return db.select().from(orders).where(and(eq(orders.tenantId, tenantId), eq(orders.brandId, brandId))).orderBy(desc(orders.createdAt));
+    }
     return db.select().from(orders).where(eq(orders.tenantId, tenantId)).orderBy(desc(orders.createdAt));
   }
 
@@ -601,7 +607,7 @@ export class DatabaseStorage implements IStorage {
     return newOrder;
   }
 
-  async upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[]): Promise<number> {
+  async upsertShopifyOrders(tenantId: number, ordersList: typeof orders.$inferInsert[], brandId?: number): Promise<number> {
     if (ordersList.length === 0) return 0;
     
     let insertedCount = 0;
@@ -615,7 +621,7 @@ export class DatabaseStorage implements IStorage {
         ));
       
       if (!existing) {
-        await db.insert(orders).values({ ...order, tenantId });
+        await db.insert(orders).values({ ...order, tenantId, brandId: brandId || order.brandId });
         insertedCount++;
       }
     }
@@ -721,7 +727,7 @@ export class DatabaseStorage implements IStorage {
     return customer;
   }
 
-  async upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[]): Promise<number> {
+  async upsertShopifyCustomers(tenantId: number, customersList: typeof customers.$inferInsert[], brandId?: number): Promise<number> {
     if (customersList.length === 0) return 0;
     
     let insertedCount = 0;
@@ -733,13 +739,14 @@ export class DatabaseStorage implements IStorage {
         await db.update(customers)
           .set({ 
             ...customer, 
-            tenantId, 
+            tenantId,
+            brandId: brandId || customer.brandId,
             updatedAt: new Date() 
           })
           .where(eq(customers.id, existing.id));
       } else {
         // Insert new customer
-        await db.insert(customers).values({ ...customer, tenantId });
+        await db.insert(customers).values({ ...customer, tenantId, brandId: brandId || customer.brandId });
         insertedCount++;
       }
     }
